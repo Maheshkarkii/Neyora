@@ -1,7 +1,6 @@
 export interface ModelHealthStatus {
   available: boolean;
   loaded: boolean;
-  path: string;
 }
 
 export interface HealthResponse {
@@ -17,12 +16,14 @@ export interface TranslateApiRequest {
   text: string;
   source_language: LanguageCode;
   target_language: LanguageCode;
+  include_alternatives?: boolean;
 }
 
 export interface TranslateApiResponse {
   translated_text: string;
   source_language: LanguageCode;
   target_language: LanguageCode;
+  alternatives?: string[];
 }
 
 export interface TranscribeApiResponse {
@@ -49,6 +50,25 @@ export interface HistoryPlaceholder {
   title: string;
   direction: string;
   timestamp: string;
+}
+
+export interface HistoryItem {
+  id: number;
+  title: string;
+  source_text: string;
+  translated_text: string;
+  source_language: LanguageCode;
+  target_language: LanguageCode;
+  created_at: string;
+}
+
+export interface HistoryListResponse {
+  items: HistoryItem[];
+  total: number;
+}
+
+export interface ClearHistoryResponse {
+  deleted_count: number;
 }
 
 export interface SampleTranslationPreview {

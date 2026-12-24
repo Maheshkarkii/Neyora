@@ -316,4 +316,106 @@ describe("Neyora frontend API client & language helpers", () => {
         err.status === 503
     );
   });
+
+  it("lists, renames, deletes, and clears translation history", async () => {
+    const sampleItem = {
+      id: 1,
+      title: "Hello, how are you?",
+      source_text: "Hello, how are you?",
+      translated_text: "नमस्कार, तपाईँ कस्तो हुनुहुन्छ?",
+      source_language: "en",
+      target_language: "ne",
+      created_at: "2026-12-24T12:00:00+00:00",
+    };
+
+    const listRes = await api.fetchHistory({
+      baseUrl: "http://localhost:8000",
+      limit: 20,
+      fetchImpl: async (url, init) => {
+        assert.equal(url, "http://localhost:8000/api/v1/history?limit=20");
+        assert.equal(init.method, "GET");
+        return jsonResponse({ items: [sampleItem], total: 1 });
+      },
+    });
+    assert.equal(listRes.total, 1);
+    assert.equal(listRes.items[0].id, 1);
+
+    const renamed = await api.renameHistoryItem(1, "Greeting", {
+      baseUrl: "http://localhost:8000",
+      fetchImpl: async (url, init) => {
+        assert.equal(url, "http://localhost:8000/api/v1/history/1");
+        assert.equal(init.method, "PATCH");
+        assert.deepEqual(JSON.parse(init.body), { title: "Greeting" });
+        return jsonResponse({ ...sampleItem, title: "Greeting" });
+      },
+    });
+    assert.equal(renamed.title, "Greeting");
+
+    await api.deleteHistoryItem(1, {
+      baseUrl: "http://localhost:8000",
+      fetchImpl: async (url, init) => {
+        assert.equal(url, "http://localhost:8000/api/v1/history/1");
+        assert.equal(init.method, "DELETE");
+        return new Response(null, { status: 204 });
+      },
+    });
+
+    const cleared = await api.clearAllHistory({
+      baseUrl: "http://localhost:8000",
+      fetchImpl: async (url, init) => {
+        assert.equal(url, "http://localhost:8000/api/v1/history");
+        assert.equal(init.method, "DELETE");
+        return jsonResponse({ deleted_count: 1 });
+      },
+    });
+    assert.equal(cleared.deleted_count, 1);
+  });
+
+  it("synthesizes Nepali speech via /api/v1/tts and handles errors", async () => {
+    const blob = await api.synthesizeNepaliSpeech("नमस्कार", {
+      baseUrl: "http://localhost:8000",
+      fetchImpl: async (url, init) => {
+        assert.equal(url, "http://localhost:8000/api/v1/tts");
+        assert.equal(init.method, "POST");
+        assert.deepEqual(JSON.parse(init.body), {
+          text: "नमस्कार",
+          language: "ne",
+        });
+        return new Response(new Uint8Array([82, 73, 70, 70]), {
+          status: 200,
+          headers: { "Content-Type": "audio/wav" },
+        });
+      },
+    });
+    assert.equal(blob.size, 4);
+
+    await assert.rejects(
+      () => api.synthesizeNepaliSpeech("   ", { fetchImpl: async () => new Response() }),
+      (err) => err.name === "ApiError" && err.kind === "validation"
+    );
+
+    await assert.rejects(
+      () =>
+        api.synthesizeNepaliSpeech("नमस्कार", {
+          baseUrl: "http://localhost:8000",
+          fetchImpl: async () =>
+            jsonResponse({ detail: "Local Nepali voice model is not available." }, 503),
+        }),
+      (err) =>
+        err.name === "ApiError" &&
+        err.kind === "unavailable" &&
+        err.status === 503
+    );
+
+    await assert.rejects(
+      () =>
+        api.synthesizeNepaliSpeech("नमस्कार", {
+          baseUrl: "http://localhost:8000",
+          fetchImpl: async () => {
+            throw new TypeError("Failed to fetch");
+          },
+        }),
+      (err) => err.name === "ApiError" && err.kind === "network"
+    );
+  });
 });
