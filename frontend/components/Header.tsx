@@ -1,0 +1,46 @@
+"use client";
+
+import { PanelLeft } from "lucide-react";
+import { LANGUAGES } from "@/lib/languages";
+import type { LanguageCode } from "@/types";
+import { ThemeToggle } from "./ThemeToggle";
+
+interface HeaderProps {
+  sourceLang: LanguageCode;
+  targetLang: LanguageCode;
+  onOpenSidebar: () => void;
+}
+
+export function Header({
+  sourceLang,
+  targetLang,
+  onOpenSidebar,
+}: HeaderProps) {
+  return (
+    <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-border-subtle bg-canvas/90 px-4 backdrop-blur-sm sm:px-6">
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={onOpenSidebar}
+          aria-label="Open sidebar"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border-subtle bg-surface text-ink-secondary transition-colors hover:bg-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent lg:hidden"
+        >
+          <PanelLeft className="h-4 w-4" />
+        </button>
+
+        <div className="flex items-center gap-2">
+          <span className="text-sm font-semibold tracking-tight text-ink lg:hidden">
+            Neyora
+          </span>
+          <span className="inline-flex items-center rounded-full border border-border-subtle bg-surface px-2.5 py-1 text-xs font-medium text-ink-secondary">
+            {LANGUAGES[sourceLang].name} → {LANGUAGES[targetLang].name}
+          </span>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-2">
+        <ThemeToggle />
+      </div>
+    </header>
+  );
+}
