@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.env
+.env.*
+!.env.example
+*.bin
+*.pt
+*.pth
+*.safetensors
+models/indictrans2/*/*
+!models/indictrans2/*/.gitkeep
+models/whisper/
