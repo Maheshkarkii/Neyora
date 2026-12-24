@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# Environment variables
+.env
+.env.*
+!.env.example
+!.env.local.example
+
+# Model weights, caches, and large research artifacts
+*.bin
+*.pt
+*.pth
+*.safetensors
+*.ckpt
+*.onnx
+models_cache/
+backend/models/indictrans2/*/*
+!backend/models/indictrans2/*/.gitkeep
+backend/models/whisper/
+research/custom_transformer/checkpoints/
+research/custom_transformer/data/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
