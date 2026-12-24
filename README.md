@@ -18,7 +18,7 @@ neyora/
 └── .gitignore
 ```
 
-See [docs/architecture.md](docs/architecture.md) for architecture details and directory responsibilities.
+See [docs/architecture.md](docs/architecture.md) for architecture details, [docs/model.md](docs/model.md) for model setup, and [docs/deployment.md](docs/deployment.md) for deployment research and production configuration.
 
 ## Tech Stack
 

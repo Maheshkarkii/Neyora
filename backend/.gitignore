@@ -7,6 +7,7 @@ venv/
 .env
 .env.*
 !.env.example
+!.env.production.example
 *.bin
 *.pt
 *.pth
@@ -14,3 +15,9 @@ venv/
 models/indictrans2/*/*
 !models/indictrans2/*/.gitkeep
 models/whisper/
+models/tts/
+data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite3
