@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import gc
+import logging
 import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
+
+logger = logging.getLogger(__name__)
 
 ModelDirection = Literal["en-indic", "indic-en"]
 
@@ -93,9 +96,14 @@ class IndicTransModelLoader:
         model_dir = self._paths[direction]
         missing = find_missing_model_files(direction, model_dir)
         if missing:
+            logger.warning(
+                "Model '%s' at '%s' is missing required file(s): %s",
+                direction,
+                model_dir,
+                ", ".join(missing),
+            )
             raise ModelUnavailableError(
-                f"Model '{direction}' at '{model_dir}' is missing required file(s): "
-                f"{', '.join(missing)}. Run 'python scripts/download_indictrans2.py' first."
+                f"Translation model '{direction}' is unavailable because required checkpoint files are missing."
             )
         return model_dir
 
@@ -106,7 +114,6 @@ class IndicTransModelLoader:
                 direction: {
                     "available": len(find_missing_model_files(direction, path)) == 0,
                     "loaded": direction in self._bundles,
-                    "path": str(path),
                 }
                 for direction, path in self._paths.items()
             }
@@ -156,8 +163,11 @@ class IndicTransModelLoader:
             except ModelUnavailableError:
                 raise
             except Exception as exc:
+                logger.exception(
+                    "Failed to load IndicTrans2 model '%s': %s", direction, exc
+                )
                 raise ModelLoadError(
-                    f"Failed to load IndicTrans2 model '{direction}' from '{model_dir}': {exc}"
+                    f"Translation model '{direction}' could not be loaded on the server."
                 ) from exc
 
             bundle = LoadedModelBundle(

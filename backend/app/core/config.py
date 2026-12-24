@@ -8,6 +8,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MODELS_DIR = BACKEND_ROOT / "models" / "indictrans2"
 DEFAULT_WHISPER_DIR = BACKEND_ROOT / "models" / "whisper"
+DEFAULT_PIPER_DIR = BACKEND_ROOT / "models" / "tts" / "piper"
+DEFAULT_DATA_DIR = BACKEND_ROOT / "data"
 
 
 class Settings(BaseSettings):
@@ -35,6 +37,20 @@ class Settings(BaseSettings):
     stt_max_file_size_bytes: int = 10 * 1024 * 1024  # 10 MB
     stt_max_duration_seconds: float = 120.0  # 2 minutes
 
+    # Local conversation history (SQLite)
+    history_db_path: Path = DEFAULT_DATA_DIR / "neyora_history.db"
+
+    # Local Nepali TTS configuration (Piper ONNX)
+    tts_piper_model_path: Path = DEFAULT_PIPER_DIR / "ne_NP-chitwan-medium.onnx"
+    tts_piper_config_path: Path = DEFAULT_PIPER_DIR / "ne_NP-chitwan-medium.onnx.json"
+    tts_max_chars: int = 1000
+
+    # Rate limiting (per client IP, per minute)
+    rate_limit_enabled: bool = True
+    rate_limit_translate_per_min: int = 30
+    rate_limit_transcribe_per_min: int = 15
+    rate_limit_tts_per_min: int = 30
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
@@ -42,8 +58,20 @@ class Settings(BaseSettings):
     )
 
     @property
+    def is_production(self) -> bool:
+        return self.app_env.strip().lower() == "production"
+
+    @property
     def cors_origins_list(self) -> list[str]:
-        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+        origins = [
+            origin.strip()
+            for origin in self.cors_origins.split(",")
+            if origin.strip()
+        ]
+        # Never allow wildcard CORS origins in production.
+        if self.is_production:
+            return [origin for origin in origins if origin != "*"]
+        return origins
 
 
 @lru_cache

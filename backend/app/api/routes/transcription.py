@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 
+from app.core.config import get_settings
+from app.core.rate_limit import make_rate_limit_dependency
 from app.schemas.transcription import TranscriptionResponse
 from app.services.transcription import (
     AudioValidationError,
@@ -15,8 +17,18 @@ from app.services.transcription import (
 
 router = APIRouter(tags=["transcription"])
 
+_transcribe_rate_limit = make_rate_limit_dependency(
+    bucket="transcribe",
+    limit_getter=lambda: get_settings().rate_limit_transcribe_per_min,
+    enabled_getter=lambda: get_settings().rate_limit_enabled,
+)
 
-@router.post("/transcribe", response_model=TranscriptionResponse)
+
+@router.post(
+    "/transcribe",
+    response_model=TranscriptionResponse,
+    dependencies=[Depends(_transcribe_rate_limit)],
+)
 async def transcribe_audio(
     audio: UploadFile = File(..., description="Audio recording file (WebM, OGG, WAV, MP3, M4A, MP4, FLAC)."),
     language: str = Form(..., description="Selected source language ('en' or 'ne')."),
