@@ -13,8 +13,9 @@ from app.services.translation.model_loader import (
 )
 from app.services.translation.preprocessing import (
     IndicTextPreprocessor,
+    build_translation_batches,
+    reassemble_paragraphs,
     resolve_direction,
-    split_text_segments,
 )
 
 
@@ -57,12 +58,14 @@ class TranslationService:
             "models": self._loader.get_status(),
         }
 
-    def translate(
+    def translate_with_alternatives(
         self,
         text: str,
         source_language: str,
         target_language: str,
-    ) -> str:
+        include_alternatives: bool = False,
+        max_alternatives: int = 3,
+    ) -> tuple[str, list[str]]:
         if text is None or not text.strip():
             raise TranslationValidationError("Input text must not be empty.")
 
@@ -77,9 +80,17 @@ class TranslationService:
         except ValueError as exc:
             raise TranslationValidationError(str(exc)) from exc
 
-        segments = split_text_segments(cleaned_text)
+        segments, paragraph_counts = build_translation_batches(cleaned_text)
         if not segments:
             raise TranslationValidationError("Input text must not be empty.")
+
+        # Return genuine beam-search alternatives only for single-segment input
+        # so multi-paragraph translation remains fast and cleanly aligned.
+        return_sequences = (
+            min(max(1, max_alternatives), self._num_beams)
+            if include_alternatives and len(segments) == 1
+            else 1
+        )
 
         # Serialize model loading, tokenizer mode switches, and CPU generation.
         with self._loader.lock:
@@ -113,7 +124,7 @@ class TranslationService:
                         min_length=0,
                         max_length=self._max_length,
                         num_beams=self._num_beams,
-                        num_return_sequences=1,
+                        num_return_sequences=return_sequences,
                     )
 
                 decoded = bundle.tokenizer.batch_decode(
@@ -121,16 +132,49 @@ class TranslationService:
                     skip_special_tokens=True,
                     clean_up_tokenization_spaces=True,
                 )
-                translations = self._preprocessor.postprocess(
-                    decoded,
-                    target_language=target_language,
-                )
+                try:
+                    translations = self._preprocessor.postprocess(
+                        decoded,
+                        target_language=target_language,
+                        num_return_sequences=return_sequences,
+                    )
+                except TypeError:
+                    # Compatibility for test doubles implementing the older 2-arg signature.
+                    translations = self._preprocessor.postprocess(
+                        decoded,
+                        target_language=target_language,
+                    )
             except Exception as exc:
                 raise TranslationInferenceError(
                     f"Translation inference failed for '{direction}': {exc}"
                 ) from exc
 
-        return "\n".join(translations).strip()
+        if return_sequences > 1 and translations:
+            primary = translations[0].strip()
+            seen = {primary}
+            alternatives: list[str] = []
+            for candidate in translations[1:]:
+                clean_candidate = candidate.strip()
+                if clean_candidate and clean_candidate not in seen:
+                    seen.add(clean_candidate)
+                    alternatives.append(clean_candidate)
+            return primary, alternatives
+
+        return reassemble_paragraphs(translations, paragraph_counts), []
+
+    def translate(
+        self,
+        text: str,
+        source_language: str,
+        target_language: str,
+    ) -> str:
+        primary, _ = self.translate_with_alternatives(
+            text=text,
+            source_language=source_language,
+            target_language=target_language,
+            include_alternatives=False,
+        )
+        return primary
 
 
 @lru_cache

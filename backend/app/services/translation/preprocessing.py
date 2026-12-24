@@ -10,6 +10,8 @@ matching the official IndicTrans2 preprocessing/postprocessing contract.
 from __future__ import annotations
 
 from queue import Queue
+import re as stdlib_re
+import unicodedata
 from typing import Literal
 
 LanguageCode = Literal["en", "ne"]
@@ -58,9 +60,77 @@ def get_flores_tag(language: str) -> str:
     return FLORES_TAGS[language]
 
 
+_SENTENCE_BOUNDARY_RE = stdlib_re.compile(r"(?<=[.!?।])\s+")
+_LONG_LINE_CHAR_THRESHOLD = 280
+
+
+def normalize_input_text(text: str) -> str:
+    """Apply safe Unicode NFC and whitespace normalization without altering meaning."""
+    normalized = unicodedata.normalize("NFC", text)
+    normalized = normalized.replace("\r\n", "\n").replace("\r", "\n")
+    normalized = normalized.replace("\u00a0", " ")
+    return normalized.strip()
+
+
+def split_paragraph_sentences(
+    paragraph: str,
+    max_chunk_chars: int = _LONG_LINE_CHAR_THRESHOLD,
+) -> list[str]:
+    """Split only long single-line paragraphs at sentence boundaries to avoid 256-token truncation."""
+    cleaned = paragraph.strip()
+    if not cleaned or len(cleaned) <= max_chunk_chars:
+        return [cleaned] if cleaned else []
+
+    sentences = [s.strip() for s in _SENTENCE_BOUNDARY_RE.split(cleaned) if s.strip()]
+    if len(sentences) <= 1:
+        return [cleaned]
+
+    chunks: list[str] = []
+    current = ""
+    for sentence in sentences:
+        if not current:
+            current = sentence
+        elif len(current) + 1 + len(sentence) <= max_chunk_chars:
+            current = f"{current} {sentence}"
+        else:
+            chunks.append(current)
+            current = sentence
+    if current:
+        chunks.append(current)
+    return chunks
+
+
 def split_text_segments(text: str) -> list[str]:
     """Split input text into clean non-empty lines while preserving order."""
-    return [line.strip() for line in text.splitlines() if line.strip()]
+    return [line.strip() for line in normalize_input_text(text).splitlines() if line.strip()]
+
+
+def build_translation_batches(
+    text: str,
+    max_chunk_chars: int = _LONG_LINE_CHAR_THRESHOLD,
+) -> tuple[list[str], list[int]]:
+    """Return flattened sentence chunks and chunk counts per original paragraph."""
+    paragraphs = split_text_segments(text)
+    chunks: list[str] = []
+    counts: list[int] = []
+    for paragraph in paragraphs:
+        para_chunks = split_paragraph_sentences(paragraph, max_chunk_chars=max_chunk_chars)
+        if para_chunks:
+            chunks.extend(para_chunks)
+            counts.append(len(para_chunks))
+    return chunks, counts
+
+
+def reassemble_paragraphs(translations: list[str], counts: list[int]) -> str:
+    """Rejoin sentence chunks back into their original paragraph structure."""
+    paragraphs: list[str] = []
+    cursor = 0
+    for count in counts:
+        group = [t.strip() for t in translations[cursor : cursor + count] if t.strip()]
+        cursor += count
+        if group:
+            paragraphs.append(" ".join(group))
+    return "\n".join(paragraphs).strip()
 
 
 class PurePythonIndicProcessor:
@@ -251,15 +321,22 @@ class PurePythonIndicProcessor:
         self,
         sents: list[str],
         lang: str,
+        num_return_sequences: int = 1,
     ) -> list[str]:
         iso_lang = FLORES_TO_ISO.get(lang, "hi")
-        results: list[str] = []
-        for sent in sents:
-            entity_map = (
+        num_inputs = max(1, len(sents) // max(1, num_return_sequences))
+        placeholder_maps: list[dict[str, str]] = []
+        for _ in range(num_inputs):
+            placeholder_maps.append(
                 self._placeholder_maps.get()
                 if not self._placeholder_maps.empty()
                 else {}
             )
+
+        results: list[str] = []
+        for idx, sent in enumerate(sents):
+            map_idx = min(idx // max(1, num_return_sequences), len(placeholder_maps) - 1)
+            entity_map = placeholder_maps[map_idx]
             for key, value in entity_map.items():
                 sent = sent.replace(key, value)
 
@@ -308,10 +385,19 @@ class IndicTextPreprocessor:
             tgt_lang=tgt_tag,
         )
 
-    def postprocess(self, decoded_sentences: list[str], target_language: str) -> list[str]:
+    def postprocess(
+        self,
+        decoded_sentences: list[str],
+        target_language: str,
+        num_return_sequences: int = 1,
+    ) -> list[str]:
         tgt_tag = get_flores_tag(target_language)
         processor = self._get_processor()
         return [
             item.strip()
-            for item in processor.postprocess_batch(decoded_sentences, lang=tgt_tag)
+            for item in processor.postprocess_batch(
+                decoded_sentences,
+                lang=tgt_tag,
+                num_return_sequences=num_return_sequences,
+            )
         ]

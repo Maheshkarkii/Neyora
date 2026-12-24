@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.services.history import HistoryRepository, get_history_repository
 from app.services.translation import (
     IndicTransModelLoader,
     ModelUnavailableError,
@@ -23,7 +24,10 @@ from app.services.translation.model_loader import (
     find_missing_model_files,
 )
 from app.services.translation.preprocessing import (
+    build_translation_batches,
     get_flores_tag,
+    normalize_input_text,
+    reassemble_paragraphs,
     resolve_direction,
     split_text_segments,
 )
@@ -93,6 +97,26 @@ def test_language_direction_and_tags() -> None:
 def test_split_text_segments_preserves_unicode() -> None:
     segments = split_text_segments("  नमस्ते साथी  \n\n  कस्तो छ? \n")
     assert segments == ["नमस्ते साथी", "कस्तो छ?"]
+
+
+def test_long_paragraph_chunking_and_reassembly() -> None:
+    long_line = (
+        "Nepal is a landlocked country in the Himalayas. "
+        "Mount Everest is the highest peak in the world. "
+        "Pokhara is famous for Phewa Lake and mountain views. "
+        "Lumbini is the birthplace of Lord Buddha. "
+        "Chitwan National Park protects Bengal tigers and one-horned rhinos. "
+        "Kathmandu has ancient temples and rich cultural heritage."
+    )
+    chunks, counts = build_translation_batches(f"{long_line}\n\nSecond paragraph.", max_chunk_chars=150)
+    assert len(counts) == 2
+    assert counts[0] >= 2
+    assert counts[1] == 1
+    assert reassemble_paragraphs(chunks, counts) == f"{long_line}\nSecond paragraph."
+
+
+def test_normalize_input_text_handles_nbsp_and_crlf() -> None:
+    assert normalize_input_text("  म\u00a0राम्रो\u00a0छु।\r\n") == "म राम्रो छु।"
 
 
 def test_model_path_validation_reports_missing_files(tmp_path: Path) -> None:
@@ -169,6 +193,9 @@ def test_api_translate_validation_and_success(tmp_path: Path) -> None:
     )
 
     app.dependency_overrides[get_translation_service] = lambda: service
+    app.dependency_overrides[get_history_repository] = lambda: HistoryRepository(
+        db_path=tmp_path / "test_history.db"
+    )
     try:
         client = TestClient(app)
 
@@ -186,6 +213,7 @@ def test_api_translate_validation_and_success(tmp_path: Path) -> None:
             "translated_text": "नमस्कार, तपाईंलाई कस्तो छ?",
             "source_language": "en",
             "target_language": "ne",
+            "alternatives": [],
         }
 
         # Nepali -> English
@@ -246,6 +274,9 @@ def test_api_returns_503_when_model_missing(tmp_path: Path) -> None:
         preprocessor=_FakePreprocessor(),
     )
     app.dependency_overrides[get_translation_service] = lambda: service
+    app.dependency_overrides[get_history_repository] = lambda: HistoryRepository(
+        db_path=tmp_path / "test_history.db"
+    )
     try:
         client = TestClient(app)
         response = client.post(
@@ -257,7 +288,9 @@ def test_api_returns_503_when_model_missing(tmp_path: Path) -> None:
             },
         )
         assert response.status_code == 503
-        assert "missing required file" in response.json()["detail"]
+        detail = response.json()["detail"]
+        assert "unavailable" in detail.lower()
+        assert str(tmp_path) not in detail
     finally:
         app.dependency_overrides.clear()
 
@@ -268,10 +301,13 @@ def test_api_returns_500_on_inference_error(tmp_path: Path) -> None:
         indic_en_path=tmp_path / "indic-en",
     )
     service = TranslationService(model_loader=loader)
-    service.translate = MagicMock(  # type: ignore[method-assign]
+    service.translate_with_alternatives = MagicMock(  # type: ignore[method-assign]
         side_effect=TranslationInferenceError("boom")
     )
     app.dependency_overrides[get_translation_service] = lambda: service
+    app.dependency_overrides[get_history_repository] = lambda: HistoryRepository(
+        db_path=tmp_path / "test_history.db"
+    )
     try:
         client = TestClient(app)
         response = client.post(
@@ -283,6 +319,43 @@ def test_api_returns_500_on_inference_error(tmp_path: Path) -> None:
             },
         )
         assert response.status_code == 500
-        assert "boom" in response.json()["detail"]
+        assert "boom" not in response.json()["detail"]
+        assert "failed unexpectedly" in response.json()["detail"].lower()
     finally:
         app.dependency_overrides.clear()
+
+
+def test_service_returns_deduplicated_alternatives_for_single_segment(tmp_path: Path) -> None:
+    loader = IndicTransModelLoader(
+        en_indic_path=tmp_path / "en-indic",
+        indic_en_path=tmp_path / "indic-en",
+    )
+    loader.load = lambda direction: _make_mock_bundle(  # type: ignore[method-assign]
+        direction,
+        [
+            "बाहिर निकै चिसो छ।",
+            "बाहिर निकै चिसो छ।",
+            "बाहिर धेरै चिसो छ।",
+        ],
+    )
+    service = TranslationService(
+        model_loader=loader,
+        preprocessor=_FakePreprocessor(),
+    )
+    primary, alternatives = service.translate_with_alternatives(
+        "It is very cold outside.",
+        "en",
+        "ne",
+        include_alternatives=True,
+    )
+    assert primary == "बाहिर निकै चिसो छ।"
+    assert alternatives == ["बाहिर धेरै चिसो छ।"]
+
+    # Multi-paragraph inputs skip alternatives cleanly.
+    _, multi_alts = service.translate_with_alternatives(
+        "First line.\nSecond line.",
+        "en",
+        "ne",
+        include_alternatives=True,
+    )
+    assert multi_alts == []
