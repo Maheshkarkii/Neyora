@@ -10,20 +10,20 @@ interface WelcomeScreenProps {
 
 export function WelcomeScreen({ onLoadSample }: WelcomeScreenProps) {
   return (
-    <section className="mx-auto max-w-2xl pb-6 pt-2 text-center sm:pb-8 sm:pt-4">
-      <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-xl border border-border-subtle bg-surface">
-        <span className="text-lg font-semibold text-accent-text">ने</span>
+    <section className="mx-auto max-w-2xl pb-5 pt-1 text-center sm:pb-6 sm:pt-2">
+      <div className="mx-auto mb-3.5 flex h-10 w-10 items-center justify-center rounded-xl border border-border-subtle bg-surface">
+        <span className="text-base font-semibold text-accent-text">ने</span>
       </div>
 
-      <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+      <h1 className="text-balance text-2xl font-semibold tracking-tight text-ink sm:text-[28px]">
         Translate between English and Nepali
       </h1>
-      <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-ink-secondary sm:text-[15px]">
-        A clean, focused workspace powered by local AI4Bharat IndicTrans2 models
-        for private English ↔ Nepali translation.
+      <p className="mx-auto mt-1.5 max-w-lg text-sm leading-relaxed text-ink-secondary">
+        A quiet, private workspace powered by local AI4Bharat IndicTrans2 and
+        Whisper models.
       </p>
 
-      <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
         {SAMPLE_PREVIEWS.map((sample) => (
           <button
             key={sample.id}
