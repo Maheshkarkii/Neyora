@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "neyora-backend"
+version = "0.1.0"
+description = "Backend API foundation for Neyora (English <-> Nepali AI translation)"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115,<1.0",
+    "uvicorn[standard]>=0.32,<1.0",
+    "pydantic-settings>=2.6,<3.0",
+]
+
+[project.optional-dependencies]
+# CPU-compatible IndicTrans2 inference dependencies.
+# Install torch from the PyTorch CPU index on non-GPU systems:
+#   uv pip install --extra-index-url https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match -e ".[ml]"
+# Note: IndicTransToolkit has no Windows wheel; on Windows without MSVC Build Tools,
+# preprocessing.py automatically falls back to a pure-Python equivalent using
+# indic-nlp-library-itt, sacremoses, and regex.
+ml = [
+    "torch>=2.5",
+    "transformers>=4.44,<4.47",
+    "sentencepiece>=0.2",
+    "safetensors>=0.4",
+    "indic-nlp-library-itt>=0.1",
+    "sacremoses>=0.1",
+    "regex>=2024.0",
+    "IndicTransToolkit>=1.1; sys_platform != 'win32'",
+]
+stt = [
+    "faster-whisper>=1.1,<2.0",
+    "av>=13,<17",
+    "python-multipart>=0.0.20",
+]
+dev = [
+    "pytest>=8.3,<9.0",
+    "httpx2>=2.0,<3.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
