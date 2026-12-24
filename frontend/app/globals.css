@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg-canvas: #faf9f7;
+  --bg-surface: #ffffff;
+  --bg-sidebar: #f3f2ee;
+  --bg-muted: #eeece6;
+  --border-subtle: #e5e3dc;
+  --text-primary: #18181b;
+  --text-secondary: #63636b;
+  --text-tertiary: #8a8a93;
+  --accent: #0f766e;
+  --accent-hover: #0d5e58;
+  --accent-soft: #e6f4f1;
+  --accent-text: #0f5f59;
+}
+
+.dark {
+  --bg-canvas: #101012;
+  --bg-surface: #17171a;
+  --bg-sidebar: #0b0b0d;
+  --bg-muted: #1f1f24;
+  --border-subtle: #27272c;
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-tertiary: #71717a;
+  --accent: #14b8a6;
+  --accent-hover: #2dd4bf;
+  --accent-soft: #0f2927;
+  --accent-text: #5eead4;
+}
+
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-sidebar: var(--bg-sidebar);
+  --color-muted: var(--bg-muted);
+  --color-border-subtle: var(--border-subtle);
+  --color-ink: var(--text-primary);
+  --color-ink-secondary: var(--text-secondary);
+  --color-ink-tertiary: var(--text-tertiary);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-text: var(--accent-text);
+  --font-sans: var(--font-geist-sans), var(--font-noto-devanagari), system-ui,
+    sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+html,
+body {
+  height: 100%;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
