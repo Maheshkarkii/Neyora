@@ -23,6 +23,10 @@ class TranslateRequest(BaseModel):
         ...,
         description="Target language code ('en' for English, 'ne' for Nepali).",
     )
+    include_alternatives: bool = Field(
+        default=False,
+        description="When true for single-segment text, include distinct beam-search alternatives.",
+    )
 
     @field_validator("text")
     @classmethod
@@ -43,12 +47,12 @@ class TranslateResponse(BaseModel):
     translated_text: str
     source_language: LanguageCode
     target_language: LanguageCode
+    alternatives: list[str] = Field(default_factory=list)
 
 
 class ModelStatus(BaseModel):
     available: bool
     loaded: bool
-    path: str
 
 
 class HealthResponse(BaseModel):
