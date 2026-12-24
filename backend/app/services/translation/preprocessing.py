@@ -1,0 +1,317 @@
+"""IndicTrans2 language mapping and preprocessing utilities.
+
+Uses ``IndicTransToolkit.processor.IndicProcessor`` when available (e.g. on
+Linux/macOS where prebuilt wheels exist). On Windows without MSVC Build Tools,
+falls back transparently to a pure-Python equivalent built on the same
+underlying libraries (``indic-nlp-library-itt``, ``sacremoses``, and ``regex``)
+matching the official IndicTrans2 preprocessing/postprocessing contract.
+"""
+
+from __future__ import annotations
+
+from queue import Queue
+from typing import Literal
+
+LanguageCode = Literal["en", "ne"]
+ModelDirection = Literal["en-indic", "indic-en"]
+
+# FLORES-200 language tags verified in checkpoint tokenization_indictrans.py
+FLORES_TAGS: dict[str, str] = {
+    "en": "eng_Latn",
+    "ne": "npi_Deva",
+}
+
+FLORES_TO_ISO: dict[str, str] = {
+    "eng_Latn": "en",
+    "npi_Deva": "ne",
+}
+
+DIRECTION_MAP: dict[tuple[str, str], ModelDirection] = {
+    ("en", "ne"): "en-indic",
+    ("ne", "en"): "indic-en",
+}
+
+_DEVANAGARI_DIGITS_MAP = str.maketrans("०१२३४५६७८९", "0123456789")
+
+
+def resolve_direction(source_language: str, target_language: str) -> ModelDirection:
+    """Validate and resolve the IndicTrans2 checkpoint direction."""
+    if source_language not in FLORES_TAGS:
+        raise ValueError(f"Unsupported source language: '{source_language}'.")
+    if target_language not in FLORES_TAGS:
+        raise ValueError(f"Unsupported target language: '{target_language}'.")
+    if source_language == target_language:
+        raise ValueError("source_language and target_language must be different.")
+
+    direction = DIRECTION_MAP.get((source_language, target_language))
+    if direction is None:
+        raise ValueError(
+            f"Unsupported translation direction: '{source_language}' -> '{target_language}'."
+        )
+    return direction
+
+
+def get_flores_tag(language: str) -> str:
+    """Return the FLORES-200 language tag used by IndicTrans2."""
+    if language not in FLORES_TAGS:
+        raise ValueError(f"Unsupported language code: '{language}'.")
+    return FLORES_TAGS[language]
+
+
+def split_text_segments(text: str) -> list[str]:
+    """Split input text into clean non-empty lines while preserving order."""
+    return [line.strip() for line in text.splitlines() if line.strip()]
+
+
+class PurePythonIndicProcessor:
+    """Pure-Python equivalent of IndicTransToolkit's IndicProcessor for EN <-> NE."""
+
+    def __init__(self, inference: bool = True) -> None:
+        import regex as re
+        from indicnlp.normalize.indic_normalize import IndicNormalizerFactory
+        from indicnlp.tokenize import indic_detokenize, indic_tokenize
+        from indicnlp.transliterate.unicode_transliterate import (
+            UnicodeIndicTransliterator,
+        )
+        from sacremoses import MosesDetokenizer, MosesPunctNormalizer, MosesTokenizer
+
+        self.inference = inference
+        self._re = re
+        self._indic_tokenize = indic_tokenize
+        self._indic_detokenize = indic_detokenize
+        self._normalizer_factory = IndicNormalizerFactory()
+        self._en_tok = MosesTokenizer(lang="en")
+        self._en_normalizer = MosesPunctNormalizer()
+        self._en_detok = MosesDetokenizer(lang="en")
+        self._xliterator = UnicodeIndicTransliterator()
+        self._placeholder_maps: Queue[dict[str, str]] = Queue()
+
+        self._multispace_re = re.compile(r"[ ]{2,}")
+        self._digit_space_percent_re = re.compile(r"(\d) %")
+        self._double_quot_punc_re = re.compile(r'"([,\.]+)')
+        self._digit_nbsp_digit_re = re.compile(r"(\d)\u00a0(\d)")
+        self._end_bracket_space_punc_re = re.compile(r"\) ([\.!:?;,])")
+
+        self._url_re = re.compile(
+            r"\b(?<![\w/.])(?:(?:https?|ftp)://)?(?:(?:[\w-]+\.)+(?!\.))(?:[\w/\-?#&=%.]+)+(?!\.\w+)\b"
+        )
+        self._numeral_re = re.compile(
+            r"(~?\d+\.?\d*\s?%?\s?-?\s?~?\d+\.?\d*\s?%|~?\d+%|\d+[-\/.,:']\d+[-\/.,:'+]\d+(?:\.\d+)?|\d+[-\/.:'+]\d+(?:\.\d+)?)"
+        )
+        self._email_re = re.compile(
+            r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"
+        )
+        self._other_re = re.compile(r"[A-Za-z0-9]*[#|@]\w+")
+
+        self._punc_replacements = [
+            (re.compile(r"\r"), ""),
+            (re.compile(r"\(\s*"), "("),
+            (re.compile(r"\s*\)"), ")"),
+            (re.compile(r"\s:\s?"), ":"),
+            (re.compile(r"\s;\s?"), ";"),
+            (re.compile(r"[`´‘‚’]"), "'"),
+            (re.compile(r"[„“”«»]"), '"'),
+            (re.compile(r"[–—]"), "-"),
+            (re.compile(r"\.\.\."), "..."),
+            (re.compile(r"\u00a0%"), "%"),
+            (re.compile(r"nº\u00a0"), "nº "),
+            (re.compile(r"\u00a0ºC"), " ºC"),
+            (re.compile(r"\u00a0[?!;]"), lambda m: m.group(0).strip()),
+            (re.compile(r",\u00a0"), ", "),
+        ]
+        self._indic_failure_cases = (
+            "आईडी",
+            "आई . डी . ",
+            "आई . डी .",
+            "आई. डी. ",
+            "आई. डी.",
+            "आय. डी. ",
+            "आय. डी.",
+            "आइ. डी. ",
+            "आइ. डी.",
+            "ऐटि",
+            "आयडी",
+            "ऐडि",
+            "आइडि",
+        )
+
+    def _punc_norm(self, text: str) -> str:
+        for pattern, repl in self._punc_replacements:
+            text = pattern.sub(repl, text)
+        text = self._multispace_re.sub(" ", text)
+        text = self._end_bracket_space_punc_re.sub(r")\1", text)
+        text = self._digit_space_percent_re.sub(r"\1%", text)
+        text = self._double_quot_punc_re.sub(r'\1"', text)
+        text = self._digit_nbsp_digit_re.sub(r"\1.\2", text)
+        return text.strip()
+
+    def _wrap_with_placeholders(self, text: str) -> str:
+        serial_no = 1
+        entity_map: dict[str, str] = {}
+        patterns = (self._email_re, self._url_re, self._numeral_re, self._other_re)
+
+        for pattern in patterns:
+            for match in sorted(set(pattern.findall(text)), key=len, reverse=True):
+                if pattern is self._url_re and len(match.replace(".", "")) < 4:
+                    continue
+                if (
+                    pattern is self._numeral_re
+                    and len(match.replace(" ", "").replace(".", "").replace(":", "")) < 4
+                ):
+                    continue
+
+                placeholder = f"<ID{serial_no}>"
+                for variant in (
+                    f"<ID{serial_no}>",
+                    f"< ID{serial_no} >",
+                    f"[ID{serial_no}]",
+                    f"[ ID{serial_no} ]",
+                    f"[ID {serial_no}]",
+                    f"<ID{serial_no}]",
+                    f"< ID{serial_no}]",
+                    f"<ID{serial_no} ]",
+                    f"<id{serial_no}>",
+                    f"< id{serial_no} >",
+                    f"[id{serial_no}]",
+                    f"[ id{serial_no} ]",
+                    f"[id {serial_no}]",
+                    f"<id{serial_no}]",
+                    f"< id{serial_no}]",
+                    f"<id{serial_no} ]",
+                ):
+                    entity_map[variant] = match
+
+                for indic_case in self._indic_failure_cases:
+                    for variant in (
+                        f"<{indic_case}{serial_no}>",
+                        f"< {indic_case}{serial_no} >",
+                        f"< {indic_case} {serial_no} >",
+                        f"<{indic_case} {serial_no}]",
+                        f"< {indic_case} {serial_no} ]",
+                        f"[{indic_case}{serial_no}]",
+                        f"[{indic_case} {serial_no}]",
+                        f"[ {indic_case}{serial_no} ]",
+                        f"[ {indic_case} {serial_no} ]",
+                        f"{indic_case} {serial_no}",
+                        f"{indic_case}{serial_no}",
+                    ):
+                        entity_map[variant] = match
+
+                text = text.replace(match, placeholder)
+                serial_no += 1
+
+        text = self._re.sub(r"\s+", " ", text).replace(">/", ">").replace("]/", "]")
+        self._placeholder_maps.put(entity_map)
+        return text
+
+    def _preprocess_one(
+        self,
+        sentence: str,
+        src_lang: str,
+        tgt_lang: str,
+        normalizer,
+    ) -> str:
+        iso_lang = FLORES_TO_ISO.get(src_lang, "hi")
+        script_part = src_lang.split("_")[1]
+        do_transliterate = script_part not in {"Arab", "Aran", "Olck", "Mtei", "Latn"}
+
+        sent = self._punc_norm(sentence)
+        sent = sent.translate(_DEVANAGARI_DIGITS_MAP)
+        if self.inference:
+            sent = self._wrap_with_placeholders(sent)
+
+        if iso_lang == "en":
+            normed = self._en_normalizer.normalize(sent.strip())
+            processed = " ".join(self._en_tok.tokenize(normed, escape=False))
+        else:
+            normed = normalizer.normalize(sent.strip())
+            tokens = self._indic_tokenize.trivial_tokenize(normed, iso_lang)
+            joined = " ".join(tokens)
+            if do_transliterate:
+                processed = self._xliterator.transliterate(joined, iso_lang, "hi")
+                processed = processed.replace(" ् ", "्")
+            else:
+                processed = joined
+
+        return f"{src_lang} {tgt_lang} {processed.strip()}"
+
+    def preprocess_batch(
+        self,
+        batch: list[str],
+        src_lang: str,
+        tgt_lang: str,
+    ) -> list[str]:
+        normalizer = None
+        if src_lang != "eng_Latn":
+            iso_code = FLORES_TO_ISO.get(src_lang, "hi")
+            normalizer = self._normalizer_factory.get_normalizer(iso_code)
+        return [self._preprocess_one(s, src_lang, tgt_lang, normalizer) for s in batch]
+
+    def postprocess_batch(
+        self,
+        sents: list[str],
+        lang: str,
+    ) -> list[str]:
+        iso_lang = FLORES_TO_ISO.get(lang, "hi")
+        results: list[str] = []
+        for sent in sents:
+            entity_map = (
+                self._placeholder_maps.get()
+                if not self._placeholder_maps.empty()
+                else {}
+            )
+            for key, value in entity_map.items():
+                sent = sent.replace(key, value)
+
+            if lang == "eng_Latn":
+                results.append(self._en_detok.detokenize(sent.split(" ")))
+            else:
+                xlated = self._xliterator.transliterate(sent, "hi", iso_lang)
+                results.append(self._indic_detokenize.trivial_detokenize(xlated, iso_lang))
+
+        while not self._placeholder_maps.empty():
+            self._placeholder_maps.get_nowait()
+        return results
+
+
+class IndicTextPreprocessor:
+    """Lazy wrapper selecting IndicTransToolkit if installed, else pure-Python fallback."""
+
+    def __init__(self) -> None:
+        self._processor = None
+        self.backend_name: str = "uninitialized"
+
+    def _get_processor(self):
+        if self._processor is None:
+            try:
+                from IndicTransToolkit.processor import IndicProcessor
+
+                self._processor = IndicProcessor(inference=True)
+                self.backend_name = "IndicTransToolkit"
+            except ImportError:
+                self._processor = PurePythonIndicProcessor(inference=True)
+                self.backend_name = "pure-python-indic-processor"
+        return self._processor
+
+    def preprocess(
+        self,
+        sentences: list[str],
+        source_language: str,
+        target_language: str,
+    ) -> list[str]:
+        src_tag = get_flores_tag(source_language)
+        tgt_tag = get_flores_tag(target_language)
+        processor = self._get_processor()
+        return processor.preprocess_batch(
+            sentences,
+            src_lang=src_tag,
+            tgt_lang=tgt_tag,
+        )
+
+    def postprocess(self, decoded_sentences: list[str], target_language: str) -> list[str]:
+        tgt_tag = get_flores_tag(target_language)
+        processor = self._get_processor()
+        return [
+            item.strip()
+            for item in processor.postprocess_batch(decoded_sentences, lang=tgt_tag)
+        ]
