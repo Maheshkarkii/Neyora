@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, CheckCircle2, Loader2, X } from "lucide-react";
 import { ApiError, transcribeAudio } from "@/lib/api";
+import { detectLanguage } from "@/lib/languageDetect";
 import { LANGUAGES } from "@/lib/languages";
 import type { LanguageCode, RecordingState } from "@/types";
 import { AudioRecorder } from "./AudioRecorder";
@@ -11,6 +12,10 @@ interface TranslationInputProps {
   value: string;
   sourceLang: LanguageCode;
   isLoading: boolean;
+  workflowBusy?: boolean;
+  includeAlternatives: boolean;
+  onIncludeAlternativesChange: (next: boolean) => void;
+  onApplyDetectedSource: (lang: LanguageCode) => void;
   onChange: (value: string) => void;
   onClear: () => void;
   onTranslate: () => void;
@@ -20,6 +25,10 @@ export function TranslationInput({
   value,
   sourceLang,
   isLoading,
+  workflowBusy = false,
+  includeAlternatives,
+  onIncludeAlternativesChange,
+  onApplyDetectedSource,
   onChange,
   onClear,
   onTranslate,
@@ -44,8 +53,16 @@ export function TranslationInput({
     };
   }, []);
 
+  const detection = useMemo(() => detectLanguage(value), [value]);
+  const showMismatchHint =
+    (detection.detected === "en" || detection.detected === "ne") &&
+    detection.detected !== sourceLang;
+  const showMixedHint = detection.detected === "mixed";
+  const isLongText = value.trim().length > 280;
+
   const language = LANGUAGES[sourceLang];
   const isAudioBusy =
+    workflowBusy ||
     recordingState === "requesting" ||
     recordingState === "recording" ||
     isTranscribing;
@@ -93,7 +110,8 @@ export function TranslationInput({
       onChange(merged);
       setAudioNotice({
         kind: "success",
-        message: "Transcription completed. Review the text and click Translate when ready.",
+        message:
+          "Transcription completed. Review the text and click Translate when ready.",
       });
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") return;
@@ -122,9 +140,9 @@ export function TranslationInput({
       }`}
     >
       {/* Card header */}
-      <div className="flex items-center justify-between border-b border-border-subtle px-4 py-3">
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-medium uppercase tracking-wider text-ink-secondary">
+      <div className="flex min-h-12 items-center justify-between gap-2 border-b border-border-subtle px-4 py-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="truncate text-xs font-medium uppercase tracking-wider text-ink-secondary">
             {language.name}
           </span>
           {recordingState === "recording" && (
@@ -150,7 +168,7 @@ export function TranslationInput({
             disabled={isLoading || isAudioBusy}
             aria-label="Clear input text"
             title="Clear input"
-            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-ink-tertiary transition-colors hover:bg-muted hover:text-ink disabled:opacity-50"
+            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-ink-secondary transition-colors hover:bg-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-40"
           >
             <X className="h-3.5 w-3.5" />
             <span>Clear</span>
@@ -162,6 +180,7 @@ export function TranslationInput({
       <textarea
         value={value}
         lang={sourceLang}
+        maxLength={2000}
         onChange={(e) => {
           setAudioNotice(null);
           onChange(e.target.value);
@@ -176,8 +195,44 @@ export function TranslationInput({
         }
         rows={7}
         aria-label={`Text to translate in ${language.name}`}
-        className="min-h-48 w-full flex-1 resize-none bg-transparent px-4 py-4 text-base leading-relaxed text-ink placeholder:text-ink-tertiary focus:outline-none sm:min-h-56"
+        className="max-h-96 min-h-48 w-full flex-1 resize-y overflow-y-auto break-words bg-transparent px-4 py-4 text-base leading-relaxed text-ink placeholder:text-ink-tertiary focus:outline-none sm:min-h-56"
       />
+
+      {/* Language detection / long-text hints */}
+      {(showMismatchHint || showMixedHint) && (
+        <div
+          role="status"
+          className="mx-4 mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border-subtle bg-canvas px-3 py-2 text-xs text-ink-secondary"
+        >
+          {showMismatchHint ? (
+            <>
+              <span>
+                Detected{" "}
+                <strong className="font-medium text-ink">
+                  {detection.detected === "ne" ? "Nepali" : "English"}
+                </strong>{" "}
+                input.
+              </span>
+              <button
+                type="button"
+                disabled={isLoading || isAudioBusy}
+                onClick={() =>
+                  onApplyDetectedSource(detection.detected as LanguageCode)
+                }
+                className="font-medium text-accent-text hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"
+              >
+                Switch to{" "}
+                {detection.detected === "ne" ? "NE → EN" : "EN → NE"}
+              </button>
+            </>
+          ) : (
+            <span>
+              Mixed English and Nepali text detected. Verify the selected source
+              language before translating.
+            </span>
+          )}
+        </div>
+      )}
 
       {/* Audio status / error banner */}
       {audioNotice && (
@@ -211,20 +266,41 @@ export function TranslationInput({
       )}
 
       {/* Footer actions */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle px-4 py-3">
-        <div className="flex items-center gap-2.5">
+      <div className="flex min-h-16 flex-wrap items-center justify-between gap-3 border-t border-border-subtle px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <AudioRecorder
             sourceLang={sourceLang}
-            disabled={isLoading || isTranscribing}
+            disabled={isLoading || isTranscribing || workflowBusy}
             isTranscribing={isTranscribing}
             onStateChange={setRecordingState}
             onRecordingComplete={handleRecordingComplete}
             onError={(message) => setAudioNotice({ kind: "error", message })}
             onClearNotice={() => setAudioNotice(null)}
           />
-          <span className="text-xs text-ink-tertiary">
-            {value.length} chars
+          <span
+            className={`text-xs tabular-nums ${
+              value.length >= 1900
+                ? "font-medium text-amber-700 dark:text-amber-300"
+                : "text-ink-tertiary"
+            }`}
+          >
+            {value.length} / 2000
           </span>
+          {isLongText && (
+            <span className="hidden text-[11px] text-ink-tertiary sm:inline">
+              · Auto-chunked
+            </span>
+          )}
+          <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-ink-secondary select-none">
+            <input
+              type="checkbox"
+              checked={includeAlternatives}
+              disabled={isLoading || isAudioBusy}
+              onChange={(e) => onIncludeAlternativesChange(e.target.checked)}
+              className="h-3.5 w-3.5 rounded border-border-subtle accent-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            />
+            <span>Alternatives</span>
+          </label>
         </div>
 
         <button
