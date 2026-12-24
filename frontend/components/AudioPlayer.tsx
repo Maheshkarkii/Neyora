@@ -1,273 +1,268 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2, Pause, Play, RotateCcw, Volume2 } from "lucide-react";
-import type { LanguageCode, PlaybackState } from "@/types";
+import { Loader2, Pause, Play, Square, Volume2 } from "lucide-react";
+import { ApiError, synthesizeNepaliSpeech } from "@/lib/api";
+import {
+  createSpeechController,
+  type SpeechController,
+  type TtsStatus,
+} from "@/lib/tts";
+import type { LanguageCode } from "@/types";
 
 interface AudioPlayerProps {
   text: string | null;
   targetLang: LanguageCode;
-  audioUrl?: string | null;
   disabled?: boolean;
-  onError: (message: string) => void;
+  onError: (message: string | null) => void;
   onClearError: () => void;
 }
+
+type PlayerStatus = TtsStatus | "loading";
+
+const STATUS_LABEL: Record<PlayerStatus, string> = {
+  ready: "Ready",
+  loading: "Loading",
+  speaking: "Speaking",
+  paused: "Paused",
+  finished: "Finished",
+  error: "Error",
+};
 
 export function AudioPlayer({
   text,
   targetLang,
-  audioUrl = null,
   disabled = false,
   onError,
   onClearError,
 }: AudioPlayerProps) {
-  const [state, setState] = useState<PlaybackState>("idle");
-  const [progress, setProgress] = useState(0);
-
+  const [status, setStatus] = useState<PlayerStatus>("ready");
+  const controllerRef = useRef<SpeechController | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const audioUrlRef = useRef<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const onErrorRef = useRef(onError);
+  const onClearErrorRef = useRef(onClearError);
 
-  const cleanupPlayback = useCallback(() => {
+  useEffect(() => {
+    onErrorRef.current = onError;
+    onClearErrorRef.current = onClearError;
+  }, [onError, onClearError]);
+
+  const cleanupNepaliAudio = useCallback(() => {
+    if (abortRef.current) {
+      abortRef.current.abort();
+      abortRef.current = null;
+    }
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.onended = null;
       audioRef.current.onerror = null;
-      audioRef.current.ontimeupdate = null;
-      audioRef.current.oncanplay = null;
+      audioRef.current.src = "";
       audioRef.current = null;
     }
-    if (
-      typeof window !== "undefined" &&
-      "speechSynthesis" in window &&
-      utteranceRef.current
-    ) {
-      utteranceRef.current.onstart = null;
-      utteranceRef.current.onend = null;
-      utteranceRef.current.onerror = null;
-      window.speechSynthesis.cancel();
-      utteranceRef.current = null;
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current);
+      audioUrlRef.current = null;
     }
   }, []);
 
   useEffect(() => {
-    return () => cleanupPlayback();
-  }, [cleanupPlayback]);
+    // Preserve native browser Web Speech API controller for English output.
+    const controller = createSpeechController({
+      onStatusChange: setStatus,
+      onError: (message) => {
+        if (message) {
+          onErrorRef.current(message);
+        } else {
+          onClearErrorRef.current();
+        }
+      },
+    });
+    controllerRef.current = controller;
 
-  const isDisabled = disabled || !text;
-
-  function playAudioUrl(url: string) {
-    cleanupPlayback();
-    onClearError();
-    setState("loading");
-    setProgress(0);
-
-    const audio = new Audio(url);
-    audioRef.current = audio;
-
-    audio.oncanplay = () => {
-      if (audioRef.current !== audio) return;
-      audio
-        .play()
-        .then(() => {
-          setState("playing");
-        })
-        .catch(() => {
-          setState("error");
-          onError("Could not start audio playback.");
-        });
+    return () => {
+      cleanupNepaliAudio();
+      controller.dispose();
+      controllerRef.current = null;
     };
+  }, [cleanupNepaliAudio]);
 
-    audio.ontimeupdate = () => {
-      if (!audio.duration || Number.isNaN(audio.duration)) return;
-      setProgress(Math.min(100, (audio.currentTime / audio.duration) * 100));
-    };
+  const hasText = Boolean(text && text.trim().length > 0);
+  const isDisabled = disabled || !hasText;
+  const isLoading = status === "loading";
+  const isSpeaking = status === "speaking";
+  const isPaused = status === "paused";
+  const isActive = isSpeaking || isPaused;
 
-    audio.onended = () => {
-      setProgress(100);
-      setState("ended");
-    };
+  async function playNepaliWithPiper(content: string) {
+    cleanupNepaliAudio();
+    controllerRef.current?.stop();
+    onClearErrorRef.current();
+    setStatus("loading");
 
-    audio.onerror = () => {
-      cleanupPlayback();
-      setState("error");
-      onError("Audio playback failed. Please try again.");
-    };
+    const abortController = new AbortController();
+    abortRef.current = abortController;
+
+    try {
+      const wavBlob = await synthesizeNepaliSpeech(content, {
+        signal: abortController.signal,
+      });
+      if (abortController.signal.aborted) return;
+
+      const objectUrl = URL.createObjectURL(wavBlob);
+      audioUrlRef.current = objectUrl;
+      const audio = new Audio(objectUrl);
+      audioRef.current = audio;
+
+      audio.onended = () => {
+        if (audioRef.current !== audio) return;
+        setStatus("finished");
+      };
+
+      audio.onerror = () => {
+        if (audioRef.current !== audio) return;
+        cleanupNepaliAudio();
+        setStatus("error");
+        onErrorRef.current("Could not play the synthesized Nepali audio.");
+      };
+
+      await audio.play();
+      if (audioRef.current === audio) {
+        setStatus("speaking");
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") return;
+      cleanupNepaliAudio();
+      setStatus("error");
+      if (error instanceof ApiError) {
+        onErrorRef.current(error.message);
+      } else {
+        onErrorRef.current(
+          "Could not start Nepali speech playback. Please try again."
+        );
+      }
+    } finally {
+      if (abortRef.current === abortController) {
+        abortRef.current = null;
+      }
+    }
   }
 
-  function playWithSpeechSynthesis(content: string) {
-    onClearError();
+  function handlePrimaryClick() {
+    if (isDisabled || !text || isLoading) return;
 
-    if (
-      typeof window === "undefined" ||
-      !("speechSynthesis" in window) ||
-      typeof SpeechSynthesisUtterance === "undefined"
-    ) {
-      setState("error");
-      onError(
-        "Audio playback is not available in this browser yet. Backend TTS will be connected in a later stage."
-      );
-      return;
-    }
-
-    const voices = window.speechSynthesis.getVoices();
-    const langPrefix = targetLang === "ne" ? "ne" : "en";
-    const matchingVoice = voices.find((voice) =>
-      voice.lang.toLowerCase().startsWith(langPrefix)
-    );
-
-    if (voices.length > 0 && !matchingVoice) {
-      const langName = targetLang === "ne" ? "Nepali" : "English";
-      setState("error");
-      onError(
-        `No ${langName} voice is installed in this browser. Backend TTS will be added in a later stage.`
-      );
-      return;
-    }
-
-    cleanupPlayback();
-    setState("loading");
-    setProgress(0);
-
-    const utterance = new SpeechSynthesisUtterance(content);
-    utterance.lang = matchingVoice?.lang ?? (targetLang === "ne" ? "ne-NP" : "en-US");
-    if (matchingVoice) {
-      utterance.voice = matchingVoice;
-    }
-    utteranceRef.current = utterance;
-
-    utterance.onstart = () => {
-      setState("playing");
-    };
-
-    utterance.onend = () => {
-      utteranceRef.current = null;
-      setProgress(100);
-      setState("ended");
-    };
-
-    utterance.onerror = () => {
-      utteranceRef.current = null;
-      setState("error");
-      onError(
-        "Could not play audio in this browser. Backend TTS will be added in a later stage."
-      );
-    };
-
-    window.speechSynthesis.speak(utterance);
-  }
-
-  function handlePrimaryAction() {
-    if (isDisabled || !text) return;
-
-    if (state === "playing") {
-      if (audioRef.current) {
+    if (targetLang === "ne") {
+      if (isSpeaking && audioRef.current) {
         audioRef.current.pause();
-        setState("paused");
-        return;
-      }
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        window.speechSynthesis.pause();
-        setState("paused");
-      }
-      return;
-    }
-
-    if (state === "paused") {
-      if (audioRef.current) {
+        setStatus("paused");
+      } else if (isPaused && audioRef.current) {
         audioRef.current
           .play()
-          .then(() => setState("playing"))
+          .then(() => setStatus("speaking"))
           .catch(() => {
-            setState("error");
-            onError("Could not resume audio playback.");
+            setStatus("error");
+            onErrorRef.current("Could not resume Nepali audio playback.");
           });
-        return;
-      }
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        window.speechSynthesis.resume();
-        setState("playing");
+      } else {
+        void playNepaliWithPiper(text);
       }
       return;
     }
 
-    if (audioUrl) {
-      playAudioUrl(audioUrl);
+    if (!controllerRef.current) return;
+    if (isSpeaking) {
+      controllerRef.current.pause();
+    } else if (isPaused) {
+      controllerRef.current.resume();
     } else {
-      playWithSpeechSynthesis(text);
+      cleanupNepaliAudio();
+      controllerRef.current.play(text, targetLang);
     }
   }
 
-  function handleReplay() {
-    if (isDisabled || !text) return;
-    if (audioUrl) {
-      playAudioUrl(audioUrl);
-    } else {
-      playWithSpeechSynthesis(text);
-    }
+  function handleStop() {
+    cleanupNepaliAudio();
+    controllerRef.current?.stop();
+    setStatus("ready");
+    onClearErrorRef.current();
   }
 
-  const isActive = state === "playing" || state === "paused";
-  const label =
-    state === "loading"
-      ? "Loading audio"
-      : state === "playing"
-        ? "Pause"
-        : state === "paused"
-          ? "Resume"
-          : state === "ended"
-            ? "Replay"
-            : "Listen";
+  const primaryLabel = isLoading
+    ? "Loading…"
+    : isSpeaking
+      ? "Pause"
+      : isPaused
+        ? "Resume"
+        : status === "finished"
+          ? "Play again"
+          : "Listen";
 
   return (
-    <div className="inline-flex items-center gap-1.5">
+    <div
+      className="inline-flex items-center gap-1"
+      aria-label={`Speech playback status: ${STATUS_LABEL[status]}`}
+    >
       <button
         type="button"
-        onClick={handlePrimaryAction}
-        disabled={isDisabled || state === "loading"}
-        aria-label={label === "Listen" ? "Play translated audio" : label}
-        title={label}
-        className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-40 ${
+        onClick={handlePrimaryClick}
+        disabled={isDisabled || isLoading}
+        aria-label={
+          isSpeaking
+            ? "Pause translated audio"
+            : isPaused
+              ? "Resume translated audio"
+              : "Listen to translated audio"
+        }
+        title={
+          targetLang === "ne"
+            ? `${primaryLabel} (Nepali · Local Piper TTS)`
+            : `${primaryLabel} (English · Browser TTS)`
+        }
+        className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-40 ${
           isActive
-            ? "bg-accent-soft text-accent-text hover:bg-accent-soft"
+            ? "bg-accent-soft text-accent-text"
             : "text-ink-secondary hover:bg-muted hover:text-ink"
         }`}
       >
-        {state === "loading" ? (
+        {isLoading ? (
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
-        ) : state === "playing" ? (
+        ) : isSpeaking ? (
           <Pause className="h-3.5 w-3.5" />
-        ) : state === "paused" ? (
+        ) : isPaused ? (
           <Play className="h-3.5 w-3.5" />
-        ) : state === "ended" ? (
-          <RotateCcw className="h-3.5 w-3.5" />
         ) : (
           <Volume2 className="h-3.5 w-3.5" />
         )}
-        <span>{label}</span>
+        <span>{primaryLabel}</span>
       </button>
 
-      {state === "paused" && (
+      {(isActive || isLoading) && (
         <button
           type="button"
-          onClick={handleReplay}
-          aria-label="Replay audio from start"
-          title="Replay from start"
-          className="inline-flex h-6 w-6 items-center justify-center rounded-md text-ink-tertiary transition-colors hover:bg-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          onClick={handleStop}
+          aria-label="Stop translated audio"
+          title="Stop"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-secondary transition-colors hover:bg-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
-          <RotateCcw className="h-3 w-3" />
+          <Square className="h-3 w-3 fill-current" />
         </button>
       )}
 
-      {(isActive || state === "ended") && audioUrl && (
-        <div
-          aria-hidden="true"
-          className="hidden h-1 w-12 overflow-hidden rounded-full bg-muted sm:block"
+      {status !== "ready" && (
+        <span
+          role="status"
+          aria-live="polite"
+          className={`hidden px-1 text-[11px] sm:inline ${
+            status === "error"
+              ? "text-amber-700 dark:text-amber-300"
+              : status === "speaking"
+                ? "text-accent-text"
+                : "text-ink-tertiary"
+          }`}
         >
-          <div
-            className="h-full rounded-full bg-accent transition-[width] duration-150"
-            style={{ width: `${progress}%` }}
-          />
-        </div>
+          {STATUS_LABEL[status]}
+        </span>
       )}
     </div>
   );
