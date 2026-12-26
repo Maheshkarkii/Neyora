@@ -84,10 +84,12 @@ export function Sidebar({
   const [draftTitle, setDraftTitle] = useState("");
   const [busyId, setBusyId] = useState<number | null>(null);
   const [isClearing, setIsClearing] = useState(false);
+  const [mutationError, setMutationError] = useState<string | null>(null);
 
   const status = STATUS_META[backendStatus];
 
   function startEditing(item: HistoryItem) {
+    setMutationError(null);
     setEditingId(item.id);
     setDraftTitle(item.title);
   }
@@ -103,29 +105,51 @@ export function Sidebar({
       cancelEditing();
       return;
     }
+    setMutationError(null);
     setBusyId(itemId);
     try {
       await onRenameHistory(itemId, trimmed);
       cancelEditing();
+    } catch (error) {
+      setMutationError(
+        error instanceof Error && error.message
+          ? error.message
+          : "Could not rename history item."
+      );
     } finally {
       setBusyId(null);
     }
   }
 
   async function handleDelete(itemId: number) {
+    setMutationError(null);
     setBusyId(itemId);
     try {
       await onDeleteHistory(itemId);
+    } catch (error) {
+      setMutationError(
+        error instanceof Error && error.message
+          ? error.message
+          : "Could not delete history item."
+      );
     } finally {
       setBusyId(null);
     }
   }
 
   async function handleConfirmClear() {
+    setMutationError(null);
     setIsClearing(true);
     try {
       await onClearHistory();
       setConfirmClear(false);
+    } catch (error) {
+      setConfirmClear(false);
+      setMutationError(
+        error instanceof Error && error.message
+          ? error.message
+          : "Could not clear history."
+      );
     } finally {
       setIsClearing(false);
     }
@@ -145,8 +169,10 @@ export function Sidebar({
       <aside
         id="neyora-sidebar"
         aria-label="Sidebar navigation and translation history"
-        className={`fixed inset-y-0 left-0 z-40 flex h-dvh w-72 shrink-0 flex-col border-r border-border-subtle bg-sidebar transition-transform duration-200 ease-out lg:sticky lg:top-0 lg:translate-x-0 ${
-          isOpen ? "translate-x-0 shadow-lg lg:shadow-none" : "-translate-x-full"
+        className={`fixed inset-y-0 left-0 z-40 flex h-dvh w-72 shrink-0 flex-col border-r border-border-subtle bg-sidebar transition-transform duration-200 ease-out lg:sticky lg:top-0 lg:visible lg:translate-x-0 ${
+          isOpen
+            ? "visible translate-x-0 shadow-lg lg:shadow-none"
+            : "invisible -translate-x-full"
         }`}
       >
         {/* Brand header */}
@@ -214,6 +240,23 @@ export function Sidebar({
               </button>
             )}
           </div>
+
+          {mutationError && (
+            <div
+              role="alert"
+              className="mb-2 flex items-start justify-between gap-2 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-2 text-xs text-rose-700 dark:border-rose-900/70 dark:bg-rose-950/35 dark:text-rose-300"
+            >
+              <span>{mutationError}</span>
+              <button
+                type="button"
+                onClick={() => setMutationError(null)}
+                aria-label="Dismiss history error"
+                className="shrink-0 rounded p-0.5 hover:bg-rose-100 dark:hover:bg-rose-900/40"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </div>
+          )}
 
           {confirmClear && (
             <div
