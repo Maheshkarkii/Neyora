@@ -67,7 +67,8 @@ Additional documentation:
 - [docs/architecture.md](docs/architecture.md) — system architecture, data flows, memory & security design
 - [docs/api.md](docs/api.md) — complete REST API contract, validation limits, and error codes
 - [docs/model.md](docs/model.md) — IndicTrans2 setup, Hugging Face auth, and verification
-- [docs/deployment.md](docs/deployment.md) — measured footprint, hosting comparison, and production checklist
+- [docs/deployment.md](docs/deployment.md) — measured footprint, hosting comparison, and production guide
+- [docs/release-checklist.md](docs/release-checklist.md) — Stage 20 release-readiness audit checklist
 
 ## Local Setup (Windows PowerShell)
 
@@ -185,6 +186,20 @@ npm run build
 cd "C:\Users\Mahesh Karki\Downloads\neyora"
 backend\.venv\Scripts\python.exe evaluation\evaluate_translations.py --output evaluation\results_check.json
 ```
+
+## Evaluation Summary (100-Example Dataset)
+
+Latest recorded scores from [evaluation/results_stage17.json](evaluation/results_stage17.json) (AI4Bharat IndicTrans2 distilled 200M, local CPU FP32, `sacrebleu`):
+
+| Direction | Examples | BLEU | chrF | chrF++ | Avg Latency |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| **EN → NE** | 50 | 28.16 | 61.83 | 58.13 | 0.679s/item |
+| **NE → EN** | 50 | 48.23 | 70.48 | 69.44 | 0.616s/item |
+
+## Release Status & Licensing
+
+- **Status:** Ready for **local / personal / demo use**. Not yet hardened for public multi-user production (see [docs/release-checklist.md](docs/release-checklist.md) for blockers such as authentication, proxy-aware rate limiting, server-side inference timeouts, automated backups, and cross-browser/physical-device voice QA).
+- **Model & dependency licenses:** IndicTrans2 checkpoints are **MIT** (`gated` on Hugging Face); the `ne_NP-chitwan-medium` voice dataset/base model is **CC0**; `piper-tts` is **`GPL-3.0-or-later`** (review before closed-source/commercial redistribution). Neyora does not yet include a root `LICENSE` file.
 
 ## Current Limitations
 
