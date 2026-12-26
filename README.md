@@ -2,6 +2,27 @@
 
 Local-first English ↔ Nepali AI translation application combining text translation, speech-to-text, text-to-speech, and persistent translation history.
 
+## 🚀 Project Status & Deployment
+
+Neyora's core development is complete, and the application is ready to run locally. You can clone this repository, follow the installation instructions, configure the required dependencies and models, and run the application on your own device.
+
+**Why isn't Neyora deployed yet?**
+
+Neyora has not been deployed to a public server due to the infrastructure requirements and hosting costs associated with running its AI models. The application relies on multiple machine learning models for translation, speech recognition, and speech synthesis, which require considerable disk storage, RAM, and CPU resources.
+
+Deploying the complete application would require a suitable server with persistent storage and sufficient computing resources to handle model inference reliably. Hosting these resources also introduces ongoing infrastructure costs.
+
+For now, I have prioritized completing the core functionality, testing the application locally, and making the project reproducible for anyone interested in exploring or running it.
+
+**Current status:**
+- Core development: Completed
+- Local execution: Ready
+- Automated testing: Passed
+- Public deployment: Not yet available
+- Future deployment: Possible when suitable infrastructure and resources are available.
+
+**You are welcome to clone the repository, set it up, and run Neyora locally on your own machine!**
+
 ## Key Features
 
 - **Bidirectional translation (`en` ↔ `ne`):** Local AI4Bharat IndicTrans2 distilled 200M checkpoints with automatic long-paragraph sentence chunking (`>280` chars) and optional beam-search alternatives for single-segment input.
