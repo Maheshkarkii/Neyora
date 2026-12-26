@@ -1,6 +1,6 @@
 # Custom Transformer Research
 
-This directory is strictly isolated from the production backend (`backend/`) and future AI4Bharat IndicTrans2 integration.
+This directory is strictly isolated from the production backend (`backend/`) and production AI4Bharat IndicTrans2 integration.
 
 Use this workspace for:
 - Experimental custom Transformer architectures

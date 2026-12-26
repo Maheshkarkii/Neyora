@@ -10,7 +10,7 @@ Neyora uses two separate **AI4Bharat IndicTrans2 distilled (200M)** checkpoints 
 | Nepali → English | `npi_Deva` → `eng_Latn` | [`ai4bharat/indictrans2-indic-en-dist-200M`](https://huggingface.co/ai4bharat/indictrans2-indic-en-dist-200M) | `backend/models/indictrans2/indic-en/` | MIT | Gated (`auto`) | ~0.86 GB (`878.8 MB`) |
 
 - **Official documentation / code:** [AI4Bharat/IndicTrans2](https://github.com/AI4Bharat/IndicTrans2)
-- **Preprocessing toolkit (for future inference stage):** [IndicTransToolkit](https://github.com/VarunGumma/IndicTransToolkit)
+- **Preprocessing toolkit:** [IndicTransToolkit](https://github.com/VarunGumma/IndicTransToolkit) (non-Windows; pure-Python fallback used on Windows)
 - **Why distilled 200M checkpoints:** Smaller download (~1.89 GB combined vs. much larger 1B base models), lower RAM usage, and faster local inference while maintaining strong translation quality across English and Nepali.
 - **Weight format note:** Each repository hosts both `model.safetensors` and `pytorch_model.bin`. Downloading only `model.safetensors` (default in `scripts/download_indictrans2.py`) saves ~1.87 GB of redundant disk space (`~1.89 GB` total instead of `~3.76 GB`).
 
@@ -89,11 +89,11 @@ Observed local machine profile (Stage 3 check):
 - **Free disk (`C:`):** ~89.8 GB (well above the ~1.89 GB safetensors download).
 - **GPU:** No NVIDIA GPU detected (`nvidia-smi` not found) → CPU inference by default.
 
-Important considerations for Stage 4 (inference implementation):
+Important considerations for local CPU inference:
 - **CPU precision:** Use `torch.float32` on CPU. Model card snippets often show `torch_dtype=torch.float16` and `attn_implementation="flash_attention_2"`, which target CUDA GPUs and should be omitted on CPU-only machines.
 - **Expected memory:** Roughly ~1–2 GB RAM per loaded 200M model in FP32 plus runtime overhead; lazy-loading or loading both models comfortably fits in 15.7 GB RAM.
 - **Inference latency:** CPU inference will be slower than GPU (often seconds per sentence depending on sequence length and `num_beams`).
-- **Python 3.13 on Windows:** This machine runs Python `3.13.13`. Before installing Stage 4 inference libraries (`torch`, `transformers`, `IndicTransToolkit`, `sentencepiece`, `sacremoses`, `indic-nlp-library`), verify prebuilt Windows wheel availability—if any dependency fails to build on Python 3.13, use a Python `3.11` or `3.12` virtual environment for the backend.
+- **Python 3.13 on Windows:** Verified locally with Python `3.13.13` using the pure-Python preprocessing fallback (`indic-nlp-library-itt`, `sacremoses`, and `regex`) because `IndicTransToolkit` has no prebuilt Windows wheel.
 - **Remote code execution:** Loading IndicTrans2 checkpoints in `transformers` requires `trust_remote_code=True` because each repository ships custom modeling and tokenization scripts (`configuration_indictrans.py`, `modeling_indictrans.py`, `tokenization_indictrans.py`).
 
 ## Verifying Downloaded Model Files
