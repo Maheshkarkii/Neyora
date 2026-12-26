@@ -387,4 +387,35 @@ describe("Neyora complete voice translation workflow", () => {
     assert.equal(o2.stage, "completed");
     assert.equal(o2.translatedText, "Second");
   });
+
+  it("forwards abort signal to speak and cancels cleanly when aborted during TTS", async () => {
+    const controller = new AbortController();
+    let receivedSignal = null;
+
+    const outcome = await workflow.runVoiceTranslationPipeline(
+      makeBlob(),
+      "en",
+      "ne",
+      controller.signal,
+      () => true,
+      {
+        onStageChange: () => {},
+        onTranscript: () => {},
+        onTranslation: () => {},
+      },
+      {
+        transcribe: async () => ({ text: "Hello" }),
+        translate: async () => ({ translated_text: "नमस्कार" }),
+        speak: async (_text, _lang, signal) => {
+          receivedSignal = signal;
+          controller.abort();
+          return { status: "skipped" };
+        },
+      }
+    );
+
+    assert.equal(receivedSignal, controller.signal);
+    assert.equal(outcome.stage, "cancelled");
+    assert.equal(outcome.ttsResult, "skipped");
+  });
 });

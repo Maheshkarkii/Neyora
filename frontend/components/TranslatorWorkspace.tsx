@@ -89,6 +89,7 @@ export function TranslatorWorkspace() {
 
   const workflowAbortRef = useRef<AbortController | null>(null);
   const workflowRunIdRef = useRef(0);
+  const isRequestingMicRef = useRef(false);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -273,6 +274,7 @@ export function TranslatorWorkspace() {
     return () => {
       cancelActiveRequest();
       workflowRunIdRef.current += 1;
+      isRequestingMicRef.current = false;
       stopIntentRef.current = "cancel";
       stopWorkflowTimer();
       workflowAbortRef.current?.abort();
@@ -283,9 +285,9 @@ export function TranslatorWorkspace() {
         mediaRecorderRef.current.stop();
       }
       releaseWorkflowStream();
-      stopBrowserSpeech();
+      stopAllSpeech();
     };
-  }, [cancelActiveRequest, releaseWorkflowStream, stopWorkflowTimer]);
+  }, [cancelActiveRequest, releaseWorkflowStream, stopAllSpeech, stopWorkflowTimer]);
 
   useEffect(() => {
     if (!isSidebarOpen) return;
@@ -307,6 +309,7 @@ export function TranslatorWorkspace() {
     cancelWorkflow("ready");
     cancelActiveRequest();
     setIsLoading(false);
+    setActiveHistoryId(null);
     setSourceLang(nextSource);
     setTargetLang(getOppositeLanguage(nextSource));
     setErrorMessage(null);
@@ -321,6 +324,7 @@ export function TranslatorWorkspace() {
     cancelWorkflow("ready");
     cancelActiveRequest();
     setIsLoading(false);
+    setActiveHistoryId(null);
     setTargetLang(nextTarget);
     setSourceLang(getOppositeLanguage(nextTarget));
     setErrorMessage(null);
@@ -335,6 +339,7 @@ export function TranslatorWorkspace() {
     cancelWorkflow("ready");
     cancelActiveRequest();
     setIsLoading(false);
+    setActiveHistoryId(null);
     setSourceLang(targetLang);
     setTargetLang(sourceLang);
     setErrorMessage(null);
@@ -417,23 +422,33 @@ export function TranslatorWorkspace() {
     cancelWorkflow("ready");
     cancelActiveRequest();
     setIsLoading(false);
+    setActiveHistoryId(null);
     setSourceLang(sample.sourceLang);
     setTargetLang(sample.targetLang);
     setInputText(sample.sourceText);
     setOutputText(sample.sampleOutput);
+    setAlternatives([]);
     setIsSamplePreview(true);
     setErrorMessage(null);
   }
 
   async function speakForWorkflow(
     text: string,
-    lang: LanguageCode
+    lang: LanguageCode,
+    signal?: AbortSignal
   ): Promise<{ status: WorkflowTtsResult; message?: string }> {
+    if (signal?.aborted) {
+      return { status: "skipped" };
+    }
+
     // Use local offline Piper TTS for Nepali speech output.
     if (lang === "ne") {
       stopAllSpeech();
       try {
-        const wavBlob = await synthesizeNepaliSpeech(text);
+        const wavBlob = await synthesizeNepaliSpeech(text, { signal });
+        if (signal?.aborted) {
+          return { status: "skipped" };
+        }
         const objectUrl = URL.createObjectURL(wavBlob);
         workflowAudioUrlRef.current = objectUrl;
         const audio = new Audio(objectUrl);
@@ -460,8 +475,16 @@ export function TranslatorWorkspace() {
         };
 
         await audio.play();
+        if (signal?.aborted || workflowAudioRef.current !== audio) {
+          stopAllSpeech();
+          return { status: "skipped" };
+        }
         return { status: "started" };
       } catch (error) {
+        stopAllSpeech();
+        if (error instanceof Error && error.name === "AbortError") {
+          return { status: "skipped" };
+        }
         if (error instanceof ApiError) {
           return {
             status: error.kind === "unavailable" ? "unavailable" : "error",
@@ -506,7 +529,7 @@ export function TranslatorWorkspace() {
   }
 
   async function handleStartVoiceWorkflow() {
-    if (isWorkflowBusy || isLoading) return;
+    if (isWorkflowBusy || isLoading || isRequestingMicRef.current) return;
 
     cancelActiveRequest();
     stopAllSpeech();
@@ -528,6 +551,7 @@ export function TranslatorWorkspace() {
 
     const runId = workflowRunIdRef.current + 1;
     workflowRunIdRef.current = runId;
+    isRequestingMicRef.current = true;
     const capturedSource = sourceLang;
     const capturedTarget = targetLang;
 
@@ -538,6 +562,7 @@ export function TranslatorWorkspace() {
         return;
       }
 
+      isRequestingMicRef.current = false;
       streamRef.current = stream;
       const mimeType = getSupportedMimeType();
       const recorder = mimeType
@@ -597,14 +622,18 @@ export function TranslatorWorkspace() {
             },
             onTranscript: (transcript) => {
               if (workflowRunIdRef.current === runId) {
+                setActiveHistoryId(null);
                 setInputText(transcript);
+                setAlternatives([]);
                 setIsSamplePreview(false);
                 setOutputText(null);
               }
             },
             onTranslation: (translatedText) => {
               if (workflowRunIdRef.current === runId) {
+                setActiveHistoryId(null);
                 setOutputText(translatedText);
+                setAlternatives([]);
                 setIsSamplePreview(false);
                 setBackendStatus("ready");
                 void loadHistory();
@@ -639,6 +668,7 @@ export function TranslatorWorkspace() {
         setWorkflowElapsed((prev) => prev + 1);
       }, 1000);
     } catch (error) {
+      isRequestingMicRef.current = false;
       stopWorkflowTimer();
       releaseWorkflowStream();
       if (workflowRunIdRef.current !== runId) return;

@@ -35,7 +35,8 @@ export interface VoiceWorkflowDeps {
   ) => Promise<{ translated_text: string }>;
   speak: (
     text: string,
-    targetLang: LanguageCode
+    targetLang: LanguageCode,
+    signal?: AbortSignal
   ) => Promise<{ status: WorkflowTtsResult; message?: string }>;
 }
 
@@ -227,7 +228,7 @@ export async function runVoiceTranslationPipeline(
 
   let ttsOutcome: { status: WorkflowTtsResult; message?: string };
   try {
-    ttsOutcome = await deps.speak(translatedText, targetLang);
+    ttsOutcome = await deps.speak(translatedText, targetLang, signal);
   } catch (error) {
     ttsOutcome = {
       status: "error",
