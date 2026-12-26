@@ -12,8 +12,6 @@ from fastapi.testclient import TestClient
 from app.main import app
 from app.services.tts import (
     PiperTTSService,
-    TTSInferenceError,
-    TTSModelUnavailableError,
     TTSValidationError,
     get_tts_service,
 )

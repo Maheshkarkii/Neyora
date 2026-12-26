@@ -45,13 +45,6 @@ export interface LanguageOption {
   placeholder: string;
 }
 
-export interface HistoryPlaceholder {
-  id: string;
-  title: string;
-  direction: string;
-  timestamp: string;
-}
-
 export interface HistoryItem {
   id: number;
   title: string;
@@ -85,12 +78,4 @@ export type RecordingState =
   | "requesting"
   | "recording"
   | "processing"
-  | "error";
-
-export type PlaybackState =
-  | "idle"
-  | "loading"
-  | "playing"
-  | "paused"
-  | "ended"
   | "error";
