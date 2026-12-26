@@ -145,6 +145,8 @@ class TranslationService:
                         target_language=target_language,
                     )
             except Exception as exc:
+                if hasattr(self._preprocessor, "reset_placeholder_state"):
+                    self._preprocessor.reset_placeholder_state()
                 raise TranslationInferenceError(
                     f"Translation inference failed for '{direction}': {exc}"
                 ) from exc

@@ -166,8 +166,11 @@ class PurePythonIndicProcessor:
             r"\b(?<![\w/.])(?:(?:https?|ftp)://)?(?:(?:[\w-]+\.)+(?!\.))(?:[\w/\-?#&=%.]+)+(?!\.\w+)\b"
         )
         self._numeral_re = re.compile(
-            r"(~?\d+\.?\d*\s?%?\s?-?\s?~?\d+\.?\d*\s?%|~?\d+%|\d+[-\/.,:']\d+[-\/.,:'+]\d+(?:\.\d+)?|\d+[-\/.:'+]\d+(?:\.\d+)?)"
+            r"(?<!\d)(?:\d{1,3}(?:,\d{2,3})+(?:\.\d+)?|~?\d+\.?\d*\s?%?\s?-?\s?~?\d+\.?\d*\s?%|~?\d+%|\d+[-\/.,:']\d+[-\/.,:'+]\d+(?:\.\d+)?|\d+[-\/.:'+]\d+(?:\.\d+)?)(?!\d)"
         )
+        self._short_time_re = re.compile(r"^\d{1,2}:\d{2}$")
+        self._url_scheme_re = re.compile(r"^(?:https?|ftp)://", re.IGNORECASE)
+        self._ascii_letter_re = re.compile(r"[A-Za-z]")
         self._email_re = re.compile(
             r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"
         )
@@ -222,13 +225,17 @@ class PurePythonIndicProcessor:
 
         for pattern in patterns:
             for match in sorted(set(pattern.findall(text)), key=len, reverse=True):
-                if pattern is self._url_re and len(match.replace(".", "")) < 4:
-                    continue
-                if (
-                    pattern is self._numeral_re
-                    and len(match.replace(" ", "").replace(".", "").replace(":", "")) < 4
-                ):
-                    continue
+                if pattern is self._url_re:
+                    if len(match.replace(".", "")) < 4:
+                        continue
+                    # Do not treat pure decimal/version numbers (e.g. '848.86' inside '8,848.86'
+                    # or '49.99') as URLs; let _numeral_re protect them intact.
+                    if not self._url_scheme_re.search(match) and not self._ascii_letter_re.search(match):
+                        continue
+                if pattern is self._numeral_re:
+                    compact_len = len(match.replace(" ", "").replace(".", "").replace(":", ""))
+                    if compact_len < 4 and not self._short_time_re.match(match):
+                        continue
 
                 placeholder = f"<ID{serial_no}>"
                 for variant in (
@@ -305,16 +312,32 @@ class PurePythonIndicProcessor:
 
         return f"{src_lang} {tgt_lang} {processed.strip()}"
 
+    def reset_state(self) -> None:
+        """Discard any pending entity placeholder maps from aborted batches."""
+        while not self._placeholder_maps.empty():
+            self._placeholder_maps.get_nowait()
+
+    def _get_safe_normalizer(self, iso_code: str):
+        normalizer = self._normalizer_factory.get_normalizer(iso_code)
+        # Work around indic-nlp-library-itt's double-escaped visarga_pattern bug
+        # (r'([\\u0900-\\u097f]):' -> r'\\1\u0903'), which corrupts ASCII '0-9:', 'f:',
+        # and 'u:' (e.g. '3:00' -> '\1ः00') instead of matching Devanagari letters.
+        visarga_pat = getattr(normalizer, "visarga_pattern", None)
+        if visarga_pat is not None and visarga_pat.pattern == r"([\\u0900-\\u097f]):":
+            normalizer.visarga_pattern = self._re.compile(r"(?!x)x")
+        return normalizer
+
     def preprocess_batch(
         self,
         batch: list[str],
         src_lang: str,
         tgt_lang: str,
     ) -> list[str]:
+        self.reset_state()
         normalizer = None
         if src_lang != "eng_Latn":
             iso_code = FLORES_TO_ISO.get(src_lang, "hi")
-            normalizer = self._normalizer_factory.get_normalizer(iso_code)
+            normalizer = self._get_safe_normalizer(iso_code)
         return [self._preprocess_one(s, src_lang, tgt_lang, normalizer) for s in batch]
 
     def postprocess_batch(
@@ -337,7 +360,9 @@ class PurePythonIndicProcessor:
         for idx, sent in enumerate(sents):
             map_idx = min(idx // max(1, num_return_sequences), len(placeholder_maps) - 1)
             entity_map = placeholder_maps[map_idx]
-            for key, value in entity_map.items():
+            for key, value in sorted(
+                entity_map.items(), key=lambda pair: len(pair[0]), reverse=True
+            ):
                 sent = sent.replace(key, value)
 
             if lang == "eng_Latn":
@@ -369,6 +394,10 @@ class IndicTextPreprocessor:
                 self._processor = PurePythonIndicProcessor(inference=True)
                 self.backend_name = "pure-python-indic-processor"
         return self._processor
+
+    def reset_placeholder_state(self) -> None:
+        if self._processor is not None and hasattr(self._processor, "reset_state"):
+            self._processor.reset_state()
 
     def preprocess(
         self,
