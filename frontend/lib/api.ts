@@ -219,22 +219,15 @@ export async function fetchBackendHealth(
   const baseUrl = (options.baseUrl ?? API_URL).replace(/\/+$/, "");
   const fetchFn = options.fetchImpl ?? globalThis.fetch;
 
-  let response: Response;
-  try {
-    response = await fetchFn(`${baseUrl}/health`, {
-      method: "GET",
-      signal: options.signal,
-    });
-  } catch (error) {
-    if (isAbortError(error)) {
-      throw error;
-    }
-    throw new ApiError(
-      `Backend health check failed at ${baseUrl}.`,
-      "network",
-      null
-    );
-  }
+  const response = await fetchWithTimeout(
+    fetchFn,
+    `${baseUrl}/health`,
+    { method: "GET" },
+    10_000,
+    options.signal,
+    `Backend health check timed out at ${baseUrl}.`,
+    `Backend health check failed at ${baseUrl}.`
+  );
 
   if (!response.ok) {
     throw new ApiError(
@@ -335,20 +328,15 @@ export async function fetchHistory(
   const fetchFn = options.fetchImpl ?? globalThis.fetch;
   const limit = options.limit ?? 50;
 
-  let response: Response;
-  try {
-    response = await fetchFn(`${baseUrl}/api/v1/history?limit=${limit}`, {
-      method: "GET",
-      signal: options.signal,
-    });
-  } catch (error) {
-    if (isAbortError(error)) throw error;
-    throw new ApiError(
-      `Unable to load translation history from ${baseUrl}.`,
-      "network",
-      null
-    );
-  }
+  const response = await fetchWithTimeout(
+    fetchFn,
+    `${baseUrl}/api/v1/history?limit=${limit}`,
+    { method: "GET" },
+    15_000,
+    options.signal,
+    "Loading translation history timed out. Please try again.",
+    `Unable to load translation history from ${baseUrl}.`
+  );
 
   let body: unknown = null;
   try {
@@ -381,22 +369,19 @@ export async function renameHistoryItem(
   const baseUrl = (options.baseUrl ?? API_URL).replace(/\/+$/, "");
   const fetchFn = options.fetchImpl ?? globalThis.fetch;
 
-  let response: Response;
-  try {
-    response = await fetchFn(`${baseUrl}/api/v1/history/${itemId}`, {
+  const response = await fetchWithTimeout(
+    fetchFn,
+    `${baseUrl}/api/v1/history/${itemId}`,
+    {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ title: cleaned }),
-      signal: options.signal,
-    });
-  } catch (error) {
-    if (isAbortError(error)) throw error;
-    throw new ApiError(
-      `Unable to rename history entry at ${baseUrl}.`,
-      "network",
-      null
-    );
-  }
+    },
+    15_000,
+    options.signal,
+    "Renaming history entry timed out. Please try again.",
+    `Unable to rename history entry at ${baseUrl}.`
+  );
 
   let body: unknown = null;
   try {
@@ -423,20 +408,15 @@ export async function deleteHistoryItem(
   const baseUrl = (options.baseUrl ?? API_URL).replace(/\/+$/, "");
   const fetchFn = options.fetchImpl ?? globalThis.fetch;
 
-  let response: Response;
-  try {
-    response = await fetchFn(`${baseUrl}/api/v1/history/${itemId}`, {
-      method: "DELETE",
-      signal: options.signal,
-    });
-  } catch (error) {
-    if (isAbortError(error)) throw error;
-    throw new ApiError(
-      `Unable to delete history entry at ${baseUrl}.`,
-      "network",
-      null
-    );
-  }
+  const response = await fetchWithTimeout(
+    fetchFn,
+    `${baseUrl}/api/v1/history/${itemId}`,
+    { method: "DELETE" },
+    15_000,
+    options.signal,
+    "Deleting history entry timed out. Please try again.",
+    `Unable to delete history entry at ${baseUrl}.`
+  );
 
   if (!response.ok) {
     let body: unknown = null;
@@ -459,20 +439,15 @@ export async function clearAllHistory(
   const baseUrl = (options.baseUrl ?? API_URL).replace(/\/+$/, "");
   const fetchFn = options.fetchImpl ?? globalThis.fetch;
 
-  let response: Response;
-  try {
-    response = await fetchFn(`${baseUrl}/api/v1/history`, {
-      method: "DELETE",
-      signal: options.signal,
-    });
-  } catch (error) {
-    if (isAbortError(error)) throw error;
-    throw new ApiError(
-      `Unable to clear translation history at ${baseUrl}.`,
-      "network",
-      null
-    );
-  }
+  const response = await fetchWithTimeout(
+    fetchFn,
+    `${baseUrl}/api/v1/history`,
+    { method: "DELETE" },
+    15_000,
+    options.signal,
+    "Clearing translation history timed out. Please try again.",
+    `Unable to clear translation history at ${baseUrl}.`
+  );
 
   let body: unknown = null;
   try {

@@ -369,6 +369,17 @@ describe("Neyora frontend API client & language helpers", () => {
       },
     });
     assert.equal(cleared.deleted_count, 1);
+
+    // Ensures history endpoints receive an AbortSignal for timeout enforcement.
+    let historySignal = null;
+    await api.fetchHistory({
+      baseUrl: "http://localhost:8000",
+      fetchImpl: async (_url, init) => {
+        historySignal = init.signal;
+        return jsonResponse({ items: [], total: 0 });
+      },
+    });
+    assert.ok(historySignal instanceof AbortSignal);
   });
 
   it("synthesizes Nepali speech via /api/v1/tts and handles errors", async () => {
