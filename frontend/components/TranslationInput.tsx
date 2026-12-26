@@ -36,6 +36,7 @@ export function TranslationInput({
   const [recordingState, setRecordingState] = useState<RecordingState>("idle");
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [audioNotice, setAudioNotice] = useState<{
+    lang: LanguageCode;
     kind: "error" | "success" | "info";
     message: string;
   } | null>(null);
@@ -51,7 +52,10 @@ export function TranslationInput({
     return () => {
       abortRef.current?.abort();
     };
-  }, []);
+  }, [sourceLang]);
+
+  const visibleAudioNotice =
+    audioNotice && audioNotice.lang === sourceLang ? audioNotice : null;
 
   const detection = useMemo(() => detectLanguage(value), [value]);
   const showMismatchHint =
@@ -82,18 +86,22 @@ export function TranslationInput({
     abortRef.current?.abort();
 
     const controller = new AbortController();
+    const requestLang = sourceLang;
     abortRef.current = controller;
     setIsTranscribing(true);
     setAudioNotice(null);
 
     try {
-      const result = await transcribeAudio(audioBlob, sourceLang, {
+      const result = await transcribeAudio(audioBlob, requestLang, {
         signal: controller.signal,
       });
+
+      if (controller.signal.aborted) return;
 
       const transcript = result.text.trim();
       if (!transcript) {
         setAudioNotice({
+          lang: requestLang,
           kind: "info",
           message:
             "No speech was detected in the recording. Please try speaking clearly.",
@@ -109,6 +117,7 @@ export function TranslationInput({
       // Insert editable transcript without triggering automatic translation.
       onChange(merged);
       setAudioNotice({
+        lang: requestLang,
         kind: "success",
         message:
           "Transcription completed. Review the text and click Translate when ready.",
@@ -116,9 +125,10 @@ export function TranslationInput({
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") return;
       if (error instanceof ApiError) {
-        setAudioNotice({ kind: "error", message: error.message });
+        setAudioNotice({ lang: requestLang, kind: "error", message: error.message });
       } else {
         setAudioNotice({
+          lang: requestLang,
           kind: "error",
           message: "Speech transcription failed. Please try again.",
         });
@@ -126,8 +136,8 @@ export function TranslationInput({
     } finally {
       if (abortRef.current === controller) {
         abortRef.current = null;
+        setIsTranscribing(false);
       }
-      setIsTranscribing(false);
     }
   }
 
@@ -235,24 +245,24 @@ export function TranslationInput({
       )}
 
       {/* Audio status / error banner */}
-      {audioNotice && (
+      {visibleAudioNotice && (
         <div
-          role={audioNotice.kind === "error" ? "alert" : "status"}
+          role={visibleAudioNotice.kind === "error" ? "alert" : "status"}
           className={`mx-4 mb-3 flex items-start justify-between gap-2 rounded-lg border px-3 py-2 text-xs leading-relaxed ${
-            audioNotice.kind === "error"
+            visibleAudioNotice.kind === "error"
               ? "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/70 dark:bg-rose-950/30 dark:text-rose-300"
-              : audioNotice.kind === "success"
+              : visibleAudioNotice.kind === "success"
                 ? "border-accent/25 bg-accent-soft text-accent-text"
                 : "border-border-subtle bg-canvas text-ink-secondary"
           }`}
         >
           <div className="flex items-start gap-2">
-            {audioNotice.kind === "success" ? (
+            {visibleAudioNotice.kind === "success" ? (
               <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             ) : (
               <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             )}
-            <span>{audioNotice.message}</span>
+            <span>{visibleAudioNotice.message}</span>
           </div>
           <button
             type="button"
@@ -274,7 +284,9 @@ export function TranslationInput({
             isTranscribing={isTranscribing}
             onStateChange={setRecordingState}
             onRecordingComplete={handleRecordingComplete}
-            onError={(message) => setAudioNotice({ kind: "error", message })}
+            onError={(message) =>
+              setAudioNotice({ lang: sourceLang, kind: "error", message })
+            }
             onClearNotice={() => setAudioNotice(null)}
           />
           <span
