@@ -359,3 +359,127 @@ def test_service_returns_deduplicated_alternatives_for_single_segment(tmp_path: 
         include_alternatives=True,
     )
     assert multi_alts == []
+
+
+def test_pure_python_processor_resets_stale_placeholders_and_avoids_prefix_collision() -> None:
+    from app.services.translation.preprocessing import PurePythonIndicProcessor
+
+    processor = PurePythonIndicProcessor(inference=True)
+    # First batch puts placeholder state into queue, simulating a crash before postprocess.
+    processor.preprocess_batch(
+        ["Email old@example.com for details."],
+        src_lang="eng_Latn",
+        tgt_lang="npi_Deva",
+    )
+
+    # Next batch must discard stale state so old@example.com never leaks into it.
+    processor.preprocess_batch(
+        ["Email new@example.com for details."],
+        src_lang="eng_Latn",
+        tgt_lang="npi_Deva",
+    )
+    restored = processor.postprocess_batch(["<ID1> लाई इमेल गर्नुहोस्।"], lang="npi_Deva")
+    assert restored == ["new@example.com लाई इमेल गर्नुहोस्।"]
+
+    # 10+ entities must replace longer keys first (e.g. "आईडी 10" before "आईडी 1").
+    import re
+
+    many_emails = " ".join(f"user{i}@example.com" for i in range(1, 12))
+    processor.preprocess_batch([many_emails], src_lang="eng_Latn", tgt_lang="npi_Deva")
+    multi_restored = processor.postprocess_batch(
+        ["आईडी 1 र आईडी 10 र आईडी 11"],
+        lang="npi_Deva",
+    )
+    matched = re.findall(r"user\d+@example\.com", multi_restored[0])
+    assert len(matched) == 3
+    assert len(set(matched)) == 3
+    assert "example.com0" not in multi_restored[0]
+    assert "example.com1" not in multi_restored[0]
+
+
+def test_stage17_preprocessing_protects_numbers_times_urls_emails_and_mixed_input() -> None:
+    from app.services.translation.preprocessing import PurePythonIndicProcessor
+
+    pp = PurePythonIndicProcessor(inference=True)
+
+    # NE -> EN: DevanagariNormalizer must not corrupt '3:00', 'f:10', 'u:20' into '\1ः'.
+    ne_mixed = "आज मेरो meeting काठमाडौंमा 3:00 PM मा छ र कोड f:10 वा u:20।"
+    pre_ne = pp.preprocess_batch([ne_mixed], src_lang="npi_Deva", tgt_lang="eng_Latn")[0]
+    assert "\\1" not in pre_ne
+    assert "ः" not in pre_ne
+    assert "meeting" in pre_ne
+    assert "काठमाडौंमा" in pre_ne
+    assert "< ID1 >" in pre_ne
+    restored_ne = pp.postprocess_batch(
+        ["Today my meeting is in Kathmandu at <ID1> PM and code f:10 or u:20."],
+        lang="eng_Latn",
+    )[0]
+    assert "3:00" in restored_ne
+
+    # NE -> EN: Devanagari comma-grouped number + date must stay atomic (not split as 8,<ID1>).
+    ne_num = "सगरमाथाको उचाइ ८,८४८.८६ मिटर र मिति २०८३/०९/११ हो।"
+    pre_ne_num = pp.preprocess_batch([ne_num], src_lang="npi_Deva", tgt_lang="eng_Latn")[0]
+    assert "8 ," not in pre_ne_num
+    assert "8," not in pre_ne_num
+    restored_ne_num = pp.postprocess_batch(
+        ["The height of Everest is <ID2> meters and the date is <ID1>."],
+        lang="eng_Latn",
+    )[0]
+    assert "8,848.86" in restored_ne_num
+    assert "2083/09/11" in restored_ne_num
+
+    # EN -> NE: comma-grouped Western & South Asian numbers, short time, decimals, URL, IP URL, email.
+    en_complex = (
+        "At 5:00 PM, Rs. 1,25,000.50 or $1,234,567.89 (49.99) via "
+        "https://example.com/a?x=1&y=2, http://192.168.1.1/api, or dev+test@neyora.ai."
+    )
+    pp.preprocess_batch([en_complex], src_lang="eng_Latn", tgt_lang="npi_Deva")
+    values = set(next(iter(pp._placeholder_maps.queue)).values())
+    pp.reset_state()
+    for expected in (
+        "5:00",
+        "1,25,000.50",
+        "1,234,567.89",
+        "49.99",
+        "https://example.com/a?x=1&y=2",
+        "http://192.168.1.1/api",
+        "dev+test@neyora.ai",
+    ):
+        assert expected in values, f"Missing protected token: {expected} in {values}"
+
+    # Pure decimals must never be split out of comma-grouped numbers.
+    assert "848.86" not in values
+    assert "567.89" not in values
+
+    # Unicode punctuation & named entities remain intact without accidental placeholder substitution.
+    en_entities = "“Laxmi Prasad Devkota” wrote Muna Madan—in Kathmandu, Nepal!"
+    pre_ent = pp.preprocess_batch([en_entities], src_lang="eng_Latn", tgt_lang="npi_Deva")[0]
+    assert "< ID" not in pre_ent
+    assert "Laxmi Prasad Devkota" in pre_ent
+    assert "Kathmandu" in pre_ent
+    pp.reset_state()
+
+
+def test_stage17_failed_inference_resets_preprocessor_state(tmp_path: Path) -> None:
+    from app.services.translation.preprocessing import IndicTextPreprocessor
+
+    preprocessor = IndicTextPreprocessor()
+    loader = IndicTransModelLoader(
+        en_indic_path=tmp_path / "en-indic",
+        indic_en_path=tmp_path / "indic-en",
+    )
+
+    failing_bundle = _make_mock_bundle("en-indic", ["unused"])
+    failing_bundle.model.generate.side_effect = RuntimeError("mock generate failure")
+    loader.load = lambda _d: failing_bundle  # type: ignore[method-assign]
+
+    service = TranslationService(model_loader=loader, preprocessor=preprocessor)
+    with pytest.raises(TranslationInferenceError):
+        service.translate("Email leak@example.com now.", "en", "ne")
+
+    # Next successful translation must not inherit placeholder state from the failed run.
+    ok_bundle = _make_mock_bundle("en-indic", ["<ID1> मा इमेल गर्नुहोस्।"])
+    loader.load = lambda _d: ok_bundle  # type: ignore[method-assign]
+    result = service.translate("Email clean@example.com now.", "en", "ne")
+    assert "clean@example.com" in result
+    assert "leak@example.com" not in result
