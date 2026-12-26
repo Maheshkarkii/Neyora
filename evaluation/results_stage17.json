@@ -1,0 +1,1136 @@
+{
+  "dataset": "C:\\Users\\Mahesh Karki\\Downloads\\neyora\\evaluation\\translation_eval_dataset.json",
+  "model": "AI4Bharat IndicTrans2 distilled 200M (local CPU FP32)",
+  "en_to_ne": {
+    "direction": "en->ne",
+    "overall": {
+      "bleu": 28.16,
+      "bleu_signature": "BLEU = 28.16 58.2/33.6/21.3/15.1 (BP = 1.000 ratio = 1.039 hyp_len = 481 ref_len = 463)",
+      "chrf": 61.83,
+      "chrf_pp": 58.13,
+      "count": 50
+    },
+    "errors": 0,
+    "total_elapsed_seconds": 33.97,
+    "avg_seconds_per_item": 0.679,
+    "by_category": {
+      "business": {
+        "bleu": 28.11,
+        "bleu_signature": "BLEU = 28.11 58.5/31.9/19.5/17.1 (BP = 1.000 ratio = 1.019 hyp_len = 53 ref_len = 52)",
+        "chrf": 65.01,
+        "chrf_pp": 60.47,
+        "count": 6
+      },
+      "education_tech": {
+        "bleu": 37.45,
+        "bleu_signature": "BLEU = 37.45 67.9/41.4/29.0/24.1 (BP = 1.000 ratio = 1.040 hyp_len = 78 ref_len = 75)",
+        "chrf": 73.03,
+        "chrf_pp": 68.24,
+        "count": 8
+      },
+      "everyday": {
+        "bleu": 29.15,
+        "bleu_signature": "BLEU = 29.15 66.2/36.2/22.9/13.2 (BP = 1.000 ratio = 1.079 hyp_len = 68 ref_len = 63)",
+        "chrf": 64.54,
+        "chrf_pp": 62.05,
+        "count": 10
+      },
+      "formal_informal": {
+        "bleu": 18.81,
+        "bleu_signature": "BLEU = 18.81 52.8/26.6/14.3/6.2 (BP = 1.000 ratio = 1.059 hyp_len = 72 ref_len = 68)",
+        "chrf": 54.7,
+        "chrf_pp": 51.43,
+        "count": 8
+      },
+      "idioms_expressions": {
+        "bleu": 3.31,
+        "bleu_signature": "BLEU = 3.31 20.0/2.9/1.8/1.1 (BP = 1.000 ratio = 1.111 hyp_len = 40 ref_len = 36)",
+        "chrf": 29.67,
+        "chrf_pp": 25.38,
+        "count": 6
+      },
+      "paragraph": {
+        "bleu": 29.22,
+        "bleu_signature": "BLEU = 29.22 59.8/37.2/22.9/14.3 (BP = 1.000 ratio = 1.035 hyp_len = 117 ref_len = 113)",
+        "chrf": 60.42,
+        "chrf_pp": 57.78,
+        "count": 4
+      },
+      "qa": {
+        "bleu": 37.22,
+        "bleu_signature": "BLEU = 37.22 66.0/44.4/29.7/27.6 (BP = 0.945 ratio = 0.946 hyp_len = 53 ref_len = 56)",
+        "chrf": 69.2,
+        "chrf_pp": 65.07,
+        "count": 8
+      }
+    },
+    "items": [
+      {
+        "id": "en-01",
+        "category": "everyday",
+        "source": "Good morning! How are you today?",
+        "reference": "शुभ प्रभात! आज तपाईँलाई कस्तो छ?",
+        "prediction": "शुभ प्रभात! तपाईँ आज कस्तो हुनुहुन्छ?",
+        "chrf": 51.5,
+        "elapsed_seconds": 3.962,
+        "error": null
+      },
+      {
+        "id": "en-02",
+        "category": "everyday",
+        "source": "I will reach home in twenty minutes.",
+        "reference": "म बीस मिनेटमा घर पुग्छु।",
+        "prediction": "म बीस मिनेटमा घर पुग्छु।",
+        "chrf": 100.0,
+        "elapsed_seconds": 0.331,
+        "error": null
+      },
+      {
+        "id": "en-03",
+        "category": "everyday",
+        "source": "Could you please pass me a glass of water?",
+        "reference": "कृपया मलाई एक गिलास पानी दिनुहुन्छ?",
+        "prediction": "के तपाईँ मलाई एक गिलास पानी दिन सक्नुहुन्छ?",
+        "chrf": 73.79,
+        "elapsed_seconds": 0.481,
+        "error": null
+      },
+      {
+        "id": "en-04",
+        "category": "everyday",
+        "source": "It looks like it is going to rain this evening.",
+        "reference": "आज साँझ पानी पर्ने जस्तो देखिन्छ।",
+        "prediction": "आज साँझ वर्षा हुने देखिन्छ।",
+        "chrf": 40.3,
+        "elapsed_seconds": 0.345,
+        "error": null
+      },
+      {
+        "id": "en-05",
+        "category": "everyday",
+        "source": "The food at this restaurant is delicious and affordable.",
+        "reference": "यो रेस्टुरेन्टको खाना स्वादिष्ट र सस्तो छ।",
+        "prediction": "यस रेस्टुरेन्टको खाना स्वादिष्ट र किफायती छ।",
+        "chrf": 74.96,
+        "elapsed_seconds": 0.43,
+        "error": null
+      },
+      {
+        "id": "en-06",
+        "category": "everyday",
+        "source": "My younger sister goes to school by bus every morning.",
+        "reference": "मेरी बहिनी हरेक बिहान बसमा विद्यालय जान्छिन्।",
+        "prediction": "मेरी कान्छी बहिनी हरेक बिहान बसमा स्कुल जान्छिन्।",
+        "chrf": 66.86,
+        "elapsed_seconds": 0.545,
+        "error": null
+      },
+      {
+        "id": "en-07",
+        "category": "everyday",
+        "source": "Let us meet near the park at five o'clock.",
+        "reference": "पाँच बजे पार्क नजिक भेटौँ है।",
+        "prediction": "हामी पाँच बजे पार्क नजिकै भेट्छौँ।",
+        "chrf": 67.91,
+        "elapsed_seconds": 0.493,
+        "error": null
+      },
+      {
+        "id": "en-08",
+        "category": "everyday",
+        "source": "I forgot my umbrella on the chair yesterday.",
+        "reference": "हिजो मैले मेरो छाता कुर्सीमा बिर्सेँ।",
+        "prediction": "मैले हिजो कुर्सीमा मेरो छाता बिर्सें।",
+        "chrf": 62.47,
+        "elapsed_seconds": 0.489,
+        "error": null
+      },
+      {
+        "id": "en-09",
+        "category": "everyday",
+        "source": "How much does one kilogram of apples cost?",
+        "reference": "एक किलो स्याउको कति पर्छ?",
+        "prediction": "एक किलोग्राम सेबको मूल्य कति हुन्छ?",
+        "chrf": 32.34,
+        "elapsed_seconds": 0.352,
+        "error": null
+      },
+      {
+        "id": "en-10",
+        "category": "everyday",
+        "source": "Thank you so much for your kind help.",
+        "reference": "तपाईँको सहयोगको लागि धेरै धन्यवाद।",
+        "prediction": "तपाईँको दयालु सहयोगका लागि धेरै धेरै धन्यवाद।",
+        "chrf": 72.61,
+        "elapsed_seconds": 0.434,
+        "error": null
+      },
+      {
+        "id": "en-11",
+        "category": "formal_informal",
+        "source": "Sir, may I come into your office for a moment?",
+        "reference": "सर, के म एकछिन हजुरको कार्यालयमा आउन सक्छु?",
+        "prediction": "सर, के म एक क्षणका लागि तपाईँको कार्यालयमा आउन सक्छु?",
+        "chrf": 68.51,
+        "elapsed_seconds": 0.63,
+        "error": null
+      },
+      {
+        "id": "en-12",
+        "category": "formal_informal",
+        "source": "Hey buddy, what are you up to tonight?",
+        "reference": "ए साथी, आज बेलुका के गर्दै छौ?",
+        "prediction": "हे साथी, आज राती तपाईँ के गर्दै हुनुहुन्छ?",
+        "chrf": 40.31,
+        "elapsed_seconds": 0.481,
+        "error": null
+      },
+      {
+        "id": "en-13",
+        "category": "formal_informal",
+        "source": "We respectfully invite you to attend the annual ceremony.",
+        "reference": "हामी यहाँलाई वार्षिक समारोहमा उपस्थित हुन सादर निमन्त्रणा गर्दछौँ।",
+        "prediction": "हामी तपाईँलाई वार्षिक समारोहमा उपस्थित हुन सम्मानपूर्वक आमन्त्रित गर्दछौँ।",
+        "chrf": 67.95,
+        "elapsed_seconds": 0.617,
+        "error": null
+      },
+      {
+        "id": "en-14",
+        "category": "formal_informal",
+        "source": "Wait for me outside, I am coming right now!",
+        "reference": "बाहिर पर्ख, म अहिले नै आउँदै छु!",
+        "prediction": "बाहिर मेरो लागि पर्खनुहोस्, म अहिले आउँदैछु!",
+        "chrf": 53.84,
+        "elapsed_seconds": 0.516,
+        "error": null
+      },
+      {
+        "id": "en-15",
+        "category": "formal_informal",
+        "source": "Please accept our sincere apologies for the inconvenience caused.",
+        "reference": "पर्न गएको असुविधाको लागि कृपया हाम्रो हार्दिक क्षमायाचना स्वीकार गर्नुहोस्।",
+        "prediction": "कृपया भएको असुविधाका लागि हाम्रो आन्तरिक माफी स्वीकार गर्नुहोस्।",
+        "chrf": 52.14,
+        "elapsed_seconds": 0.577,
+        "error": null
+      },
+      {
+        "id": "en-16",
+        "category": "formal_informal",
+        "source": "Don't worry, everything will turn out fine.",
+        "reference": "चिन्ता नगर, सबै ठीक हुन्छ।",
+        "prediction": "चिन्ता नगर्नुहोस्, सबै ठिक हुनेछ।",
+        "chrf": 52.34,
+        "elapsed_seconds": 0.388,
+        "error": null
+      },
+      {
+        "id": "en-17",
+        "category": "formal_informal",
+        "source": "Would you care for a cup of tea while you wait?",
+        "reference": "पर्खिँदा एक कप चिया लिनुहुन्छ कि?",
+        "prediction": "के तपाईँ पर्खिरहँदा एक कप चियाको ख्याल राख्नुहुन्छ?",
+        "chrf": 55.86,
+        "elapsed_seconds": 0.648,
+        "error": null
+      },
+      {
+        "id": "en-18",
+        "category": "formal_informal",
+        "source": "I deeply appreciate your guidance throughout this project.",
+        "reference": "यस परियोजनाभरि दिनुभएको मार्गदर्शनप्रति म हृदयदेखि आभारी छु।",
+        "prediction": "म यस परियोजनामा तपाईँको मार्गदर्शनको गहिरो कदर गर्दछु।",
+        "chrf": 40.1,
+        "elapsed_seconds": 0.673,
+        "error": null
+      },
+      {
+        "id": "en-19",
+        "category": "qa",
+        "source": "Where is the nearest hospital?",
+        "reference": "सबैभन्दा नजिकको अस्पताल कहाँ छ?",
+        "prediction": "नजिकको अस्पताल कहाँ छ?",
+        "chrf": 71.91,
+        "elapsed_seconds": 0.413,
+        "error": null
+      },
+      {
+        "id": "en-20",
+        "category": "qa",
+        "source": "The hospital is two blocks east of the main crossroads.",
+        "reference": "अस्पताल मुख्य चोकबाट पूर्वतर्फ दुई ब्लक पर छ।",
+        "prediction": "अस्पताल मुख्य चौराहाको पूर्वमा दुई ब्लकमा छ।",
+        "chrf": 51.8,
+        "elapsed_seconds": 0.634,
+        "error": null
+      },
+      {
+        "id": "en-21",
+        "category": "qa",
+        "source": "When does the library open on Saturdays?",
+        "reference": "शनिबार पुस्तकालय कति बजे खुल्छ?",
+        "prediction": "शनिबार पुस्तकालय कहिले खुल्छ?",
+        "chrf": 74.07,
+        "elapsed_seconds": 0.375,
+        "error": null
+      },
+      {
+        "id": "en-22",
+        "category": "qa",
+        "source": "It remains closed on Saturdays and public holidays.",
+        "reference": "यो शनिबार र सार्वजनिक बिदाका दिन बन्द रहन्छ।",
+        "prediction": "यो शनिवार र सार्वजनिक बिदाहरूमा बन्द रहन्छ।",
+        "chrf": 68.0,
+        "elapsed_seconds": 0.46,
+        "error": null
+      },
+      {
+        "id": "en-23",
+        "category": "qa",
+        "source": "Why did the train arrive late today?",
+        "reference": "आज रेल किन ढिलो आइपुग्यो?",
+        "prediction": "आज रेल किन ढिलो आइपुग्यो?",
+        "chrf": 100.0,
+        "elapsed_seconds": 0.416,
+        "error": null
+      },
+      {
+        "id": "en-24",
+        "category": "qa",
+        "source": "Because of heavy fog, visibility on the track was very low.",
+        "reference": "बाक्लो हुस्सुका कारण ट्र्याकमा दृश्यता निकै कम थियो।",
+        "prediction": "भारी कुहिरोका कारण ट्र्याकमा दृश्यता निकै कम थियो।",
+        "chrf": 74.27,
+        "elapsed_seconds": 0.636,
+        "error": null
+      },
+      {
+        "id": "en-25",
+        "category": "qa",
+        "source": "Who wrote the novel Muna Madan?",
+        "reference": "मुनामदन कृति कसले लेखेका हुन्?",
+        "prediction": "मुना मदन उपन्यास कसले लेखे?",
+        "chrf": 46.1,
+        "elapsed_seconds": 0.387,
+        "error": null
+      },
+      {
+        "id": "en-26",
+        "category": "qa",
+        "source": "Laxmi Prasad Devkota wrote Muna Madan in 1936.",
+        "reference": "लक्ष्मीप्रसाद देवकोटाले सन् १९३६ मा मुनामदन लेखेका थिए।",
+        "prediction": "लक्ष्मी प्रसाद देवकोटाले सन् 1936 मा मुना मदन लेखे।",
+        "chrf": 74.33,
+        "elapsed_seconds": 0.551,
+        "error": null
+      },
+      {
+        "id": "en-27",
+        "category": "education_tech",
+        "source": "Artificial intelligence is transforming education and healthcare.",
+        "reference": "कृत्रिम बुद्धिमत्ताले शिक्षा र स्वास्थ्य क्षेत्रमा परिवर्तन ल्याइरहेको छ।",
+        "prediction": "आर्टिफिसियल इन्टेलिजेन्सले शिक्षा र स्वास्थ्य सेवामा परिवर्तन ल्याएको छ।",
+        "chrf": 48.41,
+        "elapsed_seconds": 0.713,
+        "error": null
+      },
+      {
+        "id": "en-28",
+        "category": "education_tech",
+        "source": "Always back up your important files before updating the software.",
+        "reference": "सफ्टवेयर अपडेट गर्नुअघि आफ्ना महत्वपूर्ण फाइलहरूको ब्याकअप सधैँ राख्नुहोस्।",
+        "prediction": "सफ्टवेयर अद्यावधिक गर्नु अघि सधैँ आफ्ना महत्त्वपूर्ण फाइलहरूको ब्याकअप लिनुहोस्।",
+        "chrf": 70.1,
+        "elapsed_seconds": 0.73,
+        "error": null
+      },
+      {
+        "id": "en-29",
+        "category": "education_tech",
+        "source": "The student scored 92 percent in the final mathematics exam.",
+        "reference": "विद्यार्थीले अन्तिम गणित परीक्षामा ९२ प्रतिशत अंक प्राप्त गरे।",
+        "prediction": "अन्तिम गणित परीक्षामा विद्यार्थीले 92 प्रतिशत अङ्क प्राप्त गरेका थिए।",
+        "chrf": 75.86,
+        "elapsed_seconds": 0.592,
+        "error": null
+      },
+      {
+        "id": "en-30",
+        "category": "education_tech",
+        "source": "Click the download button to save the PDF document.",
+        "reference": "PDF कागजात सुरक्षित गर्न डाउनलोड बटनमा क्लिक गर्नुहोस्।",
+        "prediction": "पिडिएफ कागजात बचत गर्न डाउनलोड बटनमा क्लिक गर्नुहोस्।",
+        "chrf": 73.34,
+        "elapsed_seconds": 0.549,
+        "error": null
+      },
+      {
+        "id": "en-31",
+        "category": "education_tech",
+        "source": "Strong passwords should include letters, numbers, and symbols.",
+        "reference": "बलियो पासवर्डमा अक्षर, अंक र चिन्हहरू समावेश हुनुपर्छ।",
+        "prediction": "बलियो पासवर्डहरूमा अक्षर, सङ्ख्या र प्रतीकहरू समावेश हुनुपर्छ।",
+        "chrf": 67.21,
+        "elapsed_seconds": 0.597,
+        "error": null
+      },
+      {
+        "id": "en-32",
+        "category": "education_tech",
+        "source": "Our university offers online courses in computer science.",
+        "reference": "हाम्रो विश्वविद्यालयले कम्प्युटर विज्ञानमा अनलाइन पाठ्यक्रमहरू प्रदान गर्दछ।",
+        "prediction": "हाम्रो विश्वविद्यालयले कम्प्युटर विज्ञानमा अनलाइन पाठ्यक्रमहरू प्रदान गर्दछ।",
+        "chrf": 100.0,
+        "elapsed_seconds": 0.545,
+        "error": null
+      },
+      {
+        "id": "en-33",
+        "category": "education_tech",
+        "source": "Running models locally improves user privacy and reduces server costs.",
+        "reference": "मोडेलहरू स्थानीय रूपमा चलाउँदा प्रयोगकर्ताको गोपनीयता बढ्छ र सर्भर खर्च घट्छ।",
+        "prediction": "स्थानीय रूपमा चलिरहेको मोडेलहरूले प्रयोगकर्ताको गोपनीयता सुधार गर्दछ र सर्भर लागतहरू घटाउँछ।",
+        "chrf": 63.54,
+        "elapsed_seconds": 0.71,
+        "error": null
+      },
+      {
+        "id": "en-34",
+        "category": "education_tech",
+        "source": "You can contact support at help@neyora.example for assistance.",
+        "reference": "सहयोगको लागि तपाईँ help@neyora.example मा सम्पर्क गर्न सक्नुहुन्छ।",
+        "prediction": "तपाईँ सहयोगका लागि help@neyora.example मा सम्पर्क गर्न सक्नुहुन्छ।",
+        "chrf": 84.98,
+        "elapsed_seconds": 0.667,
+        "error": null
+      },
+      {
+        "id": "en-35",
+        "category": "business",
+        "source": "Please find the quarterly financial report attached to this email.",
+        "reference": "कृपया यस इमेलमा संलग्न त्रैमासिक वित्तीय प्रतिवेदन हेर्नुहोस्।",
+        "prediction": "कृपया यस इमेलमा संलग्न त्रैमासिक वित्तीय प्रतिवेदन फेला पार्नुहोस्।",
+        "chrf": 90.24,
+        "elapsed_seconds": 0.484,
+        "error": null
+      },
+      {
+        "id": "en-36",
+        "category": "business",
+        "source": "The deadline for submitting proposals is Friday at 5:00 PM.",
+        "reference": "प्रस्ताव बुझाउने अन्तिम म्याद शुक्रबार बेलुका ५:०० बजेसम्म हो।",
+        "prediction": "प्रस्तावहरू पेस गर्ने अन्तिम मिति शुक्रबार 5:00 PM हो।",
+        "chrf": 38.29,
+        "elapsed_seconds": 0.617,
+        "error": null
+      },
+      {
+        "id": "en-37",
+        "category": "business",
+        "source": "We would like to schedule a meeting next Tuesday morning.",
+        "reference": "हामी अर्को मंगलबार बिहान बैठक तय गर्न चाहन्छौँ।",
+        "prediction": "हामी अर्को मङ्गलबार बिहान बैठकको तालिका बनाउन चाहन्छौँ।",
+        "chrf": 68.13,
+        "elapsed_seconds": 0.464,
+        "error": null
+      },
+      {
+        "id": "en-38",
+        "category": "business",
+        "source": "Payment for invoice #1042 has been processed successfully.",
+        "reference": "बीजक #1042 को भुक्तानी सफलतापूर्वक सम्पन्न भएको छ।",
+        "prediction": "इनभ्वाइस #1042 का लागि भुक्तानी सफलतापूर्वक प्रशोधन गरिएको छ।",
+        "chrf": 55.88,
+        "elapsed_seconds": 0.63,
+        "error": null
+      },
+      {
+        "id": "en-39",
+        "category": "business",
+        "source": "Thank you for your prompt response and cooperation.",
+        "reference": "तपाईँको तुरुन्त जवाफ र सहकार्यको लागि धन्यवाद।",
+        "prediction": "तपाईँको द्रुत प्रतिक्रिया र सहयोगका लागि धन्यवाद।",
+        "chrf": 45.52,
+        "elapsed_seconds": 0.407,
+        "error": null
+      },
+      {
+        "id": "en-40",
+        "category": "business",
+        "source": "Let us review the project milestones before finalizing the budget.",
+        "reference": "बजेटलाई अन्तिम रूप दिनुअघि परियोजनाका मुख्य चरणहरूको समीक्षा गरौँ।",
+        "prediction": "बजेटलाई अन्तिम रूप दिनुअघि परियोजनाका माइलस्टोनहरूको समीक्षा गरौँ।",
+        "chrf": 82.76,
+        "elapsed_seconds": 0.581,
+        "error": null
+      },
+      {
+        "id": "en-41",
+        "category": "paragraph",
+        "source": "Nepal is a landlocked country situated in the Himalayas. It is home to Mount Everest, the highest peak in the world. Thousands of travelers visit every year to experience its mountains, culture, and warm hospitality.",
+        "reference": "नेपाल हिमालयमा अवस्थित एक भूपरिवेष्टित देश हो। विश्वको सर्वोच्च शिखर सगरमाथा यहीँ पर्दछ। यहाँका हिमाल, संस्कृति र न्यानो आतिथ्यताको अनुभव लिन हरेक वर्ष हजारौँ पर्यटकहरू आउँछन्।",
+        "prediction": "नेपाल हिमालयमा अवस्थित भू-आबद्ध देश हो। यो विश्वको सबैभन्दा अग्लो शिखर माउन्ट एभरेस्टको घर हो। यसको पहाड, संस्कृति र न्यानो आतिथ्यको अनुभव गर्न हरेक वर्ष हजारौँ यात्रुहरू आउने गर्छन्।",
+        "chrf": 51.28,
+        "elapsed_seconds": 1.636,
+        "error": null
+      },
+      {
+        "id": "en-42",
+        "category": "paragraph",
+        "source": "Learning a new language takes patience and daily practice. Reading short stories, listening to native speakers, and speaking without fear of mistakes can greatly improve fluency over time.",
+        "reference": "नयाँ भाषा सिक्न धैर्य र दैनिक अभ्यास आवश्यक पर्छ। छोटा कथाहरू पढ्ने, मातृभाषीको कुरा सुन्ने र गल्ती हुने डर नमानी बोल्ने बानीले समयसँगै भाषामा निपुणता बढाउँछ।",
+        "prediction": "नयाँ भाषा सिक्न धैर्य र दैनिक अभ्यास चाहिन्छ। छोटो कथाहरू पढ्नु, देशी वक्ताहरू सुन्नु, र गल्तीहरूको डर बिना बोल्नुले समयसँगै प्रवाहलाई धेरै सुधार गर्न सक्छ।",
+        "chrf": 46.87,
+        "elapsed_seconds": 1.547,
+        "error": null
+      },
+      {
+        "id": "en-43",
+        "category": "paragraph",
+        "source": "On Monday morning, the team gathered to discuss the software release. They checked every bug report, confirmed the test results, and agreed to launch the updated version by the end of the week.",
+        "reference": "सोमबार बिहान टोली सफ्टवेयर रिलिजबारे छलफल गर्न भेला भयो। उनीहरूले हरेक बग रिपोर्ट जाँच गरे, परीक्षण नतिजा पुष्टि गरे र हप्ताको अन्त्यसम्ममा अपडेट गरिएको संस्करण सार्वजनिक गर्ने सहमति गरे।",
+        "prediction": "सोमबार बिहान, टोली सफ्टवेयर रिलिजबारे छलफल गर्न भेला भयो। उनीहरूले प्रत्येक बग रिपोर्ट जाँच गरे, परीक्षण परिणामहरू पुष्टि गरे, र हप्ताको अन्त्यसम्ममा अद्यावधिक गरिएको संस्करण सुरु गर्न सहमत भए।",
+        "chrf": 74.51,
+        "elapsed_seconds": 1.762,
+        "error": null
+      },
+      {
+        "id": "en-44",
+        "category": "paragraph",
+        "source": "Clean drinking water is essential for a healthy community. Many rural villages are now working together to build sustainable pipelines and protect local water sources for future generations.",
+        "reference": "स्वस्थ समुदायका लागि सफा पिउने पानी अत्यावश्यक छ। अहिले धेरै ग्रामीण गाउँहरू दिगो खानेपानी प्रणाली निर्माण गर्न र भावी पुस्ताका लागि स्थानीय पानीका स्रोतहरू जोगाउन मिलेर काम गरिरहेका छन्।",
+        "prediction": "स्वस्थ समुदायका लागि स्वच्छ पिउने पानी आवश्यक छ। धेरै ग्रामीण गाउँहरूले अहिले दिगो पाइपलाइन निर्माण गर्न र भावी पुस्ताहरूका लागि स्थानीय जलस्रोतहरूको संरक्षण गर्न मिलेर काम गरिरहेका छन्।",
+        "chrf": 66.21,
+        "elapsed_seconds": 1.56,
+        "error": null
+      },
+      {
+        "id": "en-45",
+        "category": "idioms_expressions",
+        "source": "Better late than never.",
+        "reference": "ढिलै भए पनि नहुनुभन्दा बेस।",
+        "prediction": "कहिल्यै नहुनुभन्दा ढिलो गर्नु राम्रो हुन्छ।",
+        "chrf": 38.08,
+        "elapsed_seconds": 0.432,
+        "error": null
+      },
+      {
+        "id": "en-46",
+        "category": "idioms_expressions",
+        "source": "Actions speak louder than words.",
+        "reference": "कथनीभन्दा करनी ठूलो हुन्छ।",
+        "prediction": "कार्यले शब्दभन्दा चर्को बोल्छ।",
+        "chrf": 18.99,
+        "elapsed_seconds": 0.427,
+        "error": null
+      },
+      {
+        "id": "en-47",
+        "category": "idioms_expressions",
+        "source": "Good luck with your interview tomorrow!",
+        "reference": "भोलिको अन्तर्वार्ताको लागि शुभकामना!",
+        "prediction": "भोलिको तपाईँको अन्तर्वार्ताको साथ राम्रो भाग्य!",
+        "chrf": 55.59,
+        "elapsed_seconds": 0.476,
+        "error": null
+      },
+      {
+        "id": "en-48",
+        "category": "idioms_expressions",
+        "source": "He works very hard, rain or shine.",
+        "reference": "ऊ जस्तोसुकै परिस्थितिमा पनि निकै मिहिनेत गरेर काम गर्छ।",
+        "prediction": "उसले धेरै मेहनत गर्छ, वर्षा होस् वा चमक।",
+        "chrf": 13.35,
+        "elapsed_seconds": 0.517,
+        "error": null
+      },
+      {
+        "id": "en-49",
+        "category": "idioms_expressions",
+        "source": "Let us take a short break and catch our breath.",
+        "reference": "केहीबेर आराम गरौँ र सास फेरौँ।",
+        "prediction": "हामी एउटा छोटो ब्रेक लिन्छौँ र सास लिन्छौँ।",
+        "chrf": 23.07,
+        "elapsed_seconds": 0.585,
+        "error": null
+      },
+      {
+        "id": "en-50",
+        "category": "idioms_expressions",
+        "source": "Do not put all your eggs in one basket.",
+        "reference": "आफ्नो सबै भरोसा एउटै मात्र ठाउँमा नराख।",
+        "prediction": "आफ्ना सबै अन्डा एउटै टोकरीमा नराख्नुहोस्।",
+        "chrf": 30.88,
+        "elapsed_seconds": 0.48,
+        "error": null
+      }
+    ]
+  },
+  "ne_to_en": {
+    "direction": "ne->en",
+    "overall": {
+      "bleu": 48.23,
+      "bleu_signature": "BLEU = 48.23 73.3/53.3/41.9/33.1 (BP = 1.000 ratio = 1.062 hyp_len = 585 ref_len = 551)",
+      "chrf": 70.48,
+      "chrf_pp": 69.44,
+      "count": 50
+    },
+    "errors": 0,
+    "total_elapsed_seconds": 30.82,
+    "avg_seconds_per_item": 0.616,
+    "by_category": {
+      "business": {
+        "bleu": 77.5,
+        "bleu_signature": "BLEU = 77.50 90.0/79.6/72.9/69.0 (BP = 1.000 ratio = 1.034 hyp_len = 60 ref_len = 58)",
+        "chrf": 86.91,
+        "chrf_pp": 87.0,
+        "count": 6
+      },
+      "education_tech": {
+        "bleu": 42.85,
+        "bleu_signature": "BLEU = 42.85 75.6/47.4/34.3/27.4 (BP = 1.000 ratio = 1.075 hyp_len = 86 ref_len = 80)",
+        "chrf": 77.26,
+        "chrf_pp": 74.28,
+        "count": 8
+      },
+      "everyday": {
+        "bleu": 56.0,
+        "bleu_signature": "BLEU = 56.00 82.2/65.1/54.7/44.2 (BP = 0.934 ratio = 0.936 hyp_len = 73 ref_len = 78)",
+        "chrf": 74.6,
+        "chrf_pp": 73.34,
+        "count": 10
+      },
+      "formal_informal": {
+        "bleu": 39.11,
+        "bleu_signature": "BLEU = 39.11 67.2/46.4/33.3/22.5 (BP = 1.000 ratio = 1.067 hyp_len = 64 ref_len = 60)",
+        "chrf": 57.99,
+        "chrf_pp": 58.3,
+        "count": 8
+      },
+      "idioms_expressions": {
+        "bleu": 14.8,
+        "bleu_signature": "BLEU = 14.80 42.9/18.8/10.3/5.8 (BP = 1.000 ratio = 1.228 hyp_len = 70 ref_len = 57)",
+        "chrf": 41.78,
+        "chrf_pp": 40.44,
+        "count": 6
+      },
+      "paragraph": {
+        "bleu": 41.17,
+        "bleu_signature": "BLEU = 41.17 72.3/49.7/34.7/23.1 (BP = 1.000 ratio = 1.062 hyp_len = 155 ref_len = 146)",
+        "chrf": 66.21,
+        "chrf_pp": 65.65,
+        "count": 4
+      },
+      "qa": {
+        "bleu": 72.45,
+        "bleu_signature": "BLEU = 72.45 84.4/73.9/68.9/64.2 (BP = 1.000 ratio = 1.069 hyp_len = 77 ref_len = 72)",
+        "chrf": 86.54,
+        "chrf_pp": 85.72,
+        "count": 8
+      }
+    },
+    "items": [
+      {
+        "id": "ne-01",
+        "category": "everyday",
+        "source": "नमस्कार, तपाईँ आज कस्तो हुनुहुन्छ?",
+        "reference": "Hello, how are you today?",
+        "prediction": "Hello, how are you today?",
+        "chrf": 100.0,
+        "elapsed_seconds": 0.859,
+        "error": null
+      },
+      {
+        "id": "ne-02",
+        "category": "everyday",
+        "source": "मलाई नेपाली खाना धेरै मन पर्छ।",
+        "reference": "I really like Nepali food.",
+        "prediction": "I love Nepali food.",
+        "chrf": 53.1,
+        "elapsed_seconds": 0.286,
+        "error": null
+      },
+      {
+        "id": "ne-03",
+        "category": "everyday",
+        "source": "आज मौसम निकै रमाइलो र सफा छ।",
+        "reference": "The weather is very pleasant and clear today.",
+        "prediction": "Today the weather is very pleasant and clean.",
+        "chrf": 83.24,
+        "elapsed_seconds": 0.339,
+        "error": null
+      },
+      {
+        "id": "ne-04",
+        "category": "everyday",
+        "source": "भोलि बिहान म छ बजे उठ्नेछु।",
+        "reference": "I will wake up at six o'clock tomorrow morning.",
+        "prediction": "Tomorrow morning I will wake up at six o'clock.",
+        "chrf": 87.85,
+        "elapsed_seconds": 0.455,
+        "error": null
+      },
+      {
+        "id": "ne-05",
+        "category": "everyday",
+        "source": "पसलबाट अलिकति दूध र रोटी ल्याइदिनुहोस्।",
+        "reference": "Please bring some milk and bread from the shop.",
+        "prediction": "Bring some milk and bread from the store.",
+        "chrf": 73.08,
+        "elapsed_seconds": 0.397,
+        "error": null
+      },
+      {
+        "id": "ne-06",
+        "category": "everyday",
+        "source": "हिजो राति मलाई अलि ज्वरो आएको थियो।",
+        "reference": "I had a slight fever last night.",
+        "prediction": "I had a little fever last night.",
+        "chrf": 65.69,
+        "elapsed_seconds": 0.288,
+        "error": null
+      },
+      {
+        "id": "ne-07",
+        "category": "everyday",
+        "source": "हामी अर्को हप्ता पोखरा घुम्न जानेछौँ।",
+        "reference": "We will visit Pokhara next week.",
+        "prediction": "We will visit Pokhara next week.",
+        "chrf": 100.0,
+        "elapsed_seconds": 0.362,
+        "error": null
+      },
+      {
+        "id": "ne-08",
+        "category": "everyday",
+        "source": "मेरो घर बानेश्वर चोक नजिकै छ।",
+        "reference": "My house is near Baneshwor Chowk.",
+        "prediction": "My house is near Baneshwar Chowk.",
+        "chrf": 85.76,
+        "elapsed_seconds": 0.338,
+        "error": null
+      },
+      {
+        "id": "ne-09",
+        "category": "everyday",
+        "source": "तपाईँले खाजा खाइसक्नुभयो?",
+        "reference": "Have you had your snack already?",
+        "prediction": "Did you have lunch?",
+        "chrf": 20.39,
+        "elapsed_seconds": 0.218,
+        "error": null
+      },
+      {
+        "id": "ne-10",
+        "category": "everyday",
+        "source": "सबै कुराको लागि मुरीमुरी धन्यवाद।",
+        "reference": "Thank you very much for everything.",
+        "prediction": "Thank you Murimuri for everything.",
+        "chrf": 63.52,
+        "elapsed_seconds": 0.291,
+        "error": null
+      },
+      {
+        "id": "ne-11",
+        "category": "formal_informal",
+        "source": "हजुरको शुभ नाम के हो?",
+        "reference": "May I know your good name?",
+        "prediction": "What is your good name?",
+        "chrf": 58.44,
+        "elapsed_seconds": 0.286,
+        "error": null
+      },
+      {
+        "id": "ne-12",
+        "category": "formal_informal",
+        "source": "ओइ, छिटो आइज न, ढिलो भइसक्यो!",
+        "reference": "Hey, come quickly, it is already late!",
+        "prediction": "Oh, no, it's too late!",
+        "chrf": 14.21,
+        "elapsed_seconds": 0.398,
+        "error": null
+      },
+      {
+        "id": "ne-13",
+        "category": "formal_informal",
+        "source": "कृपया आफ्नो सिटमा बसिदिनुहुन अनुरोध गरिन्छ।",
+        "reference": "Please take your seat.",
+        "prediction": "Please do not sit in your seat.",
+        "chrf": 55.97,
+        "elapsed_seconds": 0.439,
+        "error": null
+      },
+      {
+        "id": "ne-14",
+        "category": "formal_informal",
+        "source": "तिमी कति बेला घर फर्कन्छौ?",
+        "reference": "What time will you return home?",
+        "prediction": "At what time do you return home?",
+        "chrf": 68.02,
+        "elapsed_seconds": 0.464,
+        "error": null
+      },
+      {
+        "id": "ne-15",
+        "category": "formal_informal",
+        "source": "तपाईँको अमूल्य समयको लागि हामी आभारी छौँ।",
+        "reference": "We are grateful for your valuable time.",
+        "prediction": "We are grateful for your valuable time.",
+        "chrf": 100.0,
+        "elapsed_seconds": 0.414,
+        "error": null
+      },
+      {
+        "id": "ne-16",
+        "category": "formal_informal",
+        "source": "मलाई थाहा छैन यार, पछि सोधौँला।",
+        "reference": "I don't know, friend, let's ask later.",
+        "prediction": "I don't know, man, I'll ask you later.",
+        "chrf": 45.72,
+        "elapsed_seconds": 0.647,
+        "error": null
+      },
+      {
+        "id": "ne-17",
+        "category": "formal_informal",
+        "source": "बुवाआमाको स्वास्थ्य कस्तो छ?",
+        "reference": "How is your parents' health?",
+        "prediction": "How is your father's health?",
+        "chrf": 54.38,
+        "elapsed_seconds": 0.451,
+        "error": null
+      },
+      {
+        "id": "ne-18",
+        "category": "formal_informal",
+        "source": "आउनुहोस्, भित्र आएर आरामले बस्नुहोस्।",
+        "reference": "Please come inside and sit comfortably.",
+        "prediction": "Come on, come in and sit comfortably.",
+        "chrf": 61.56,
+        "elapsed_seconds": 0.594,
+        "error": null
+      },
+      {
+        "id": "ne-19",
+        "category": "qa",
+        "source": "यो बाटो बसपार्कतिर जान्छ कि जाँदैन?",
+        "reference": "Does this road go toward the bus park?",
+        "prediction": "Does this route lead to the bus park or not?",
+        "chrf": 56.52,
+        "elapsed_seconds": 0.695,
+        "error": null
+      },
+      {
+        "id": "ne-20",
+        "category": "qa",
+        "source": "हजुर, सीधा गएर दायाँ मोडिनुहोस्।",
+        "reference": "Yes, go straight and turn right.",
+        "prediction": "Sir, go straight and turn right.",
+        "chrf": 87.7,
+        "elapsed_seconds": 0.471,
+        "error": null
+      },
+      {
+        "id": "ne-21",
+        "category": "qa",
+        "source": "काठमाडौँबाट चितवन पुग्न कति समय लाग्छ?",
+        "reference": "How long does it take to reach Chitwan from Kathmandu?",
+        "prediction": "How long does it take to reach Chitwan from Kathmandu?",
+        "chrf": 100.0,
+        "elapsed_seconds": 0.533,
+        "error": null
+      },
+      {
+        "id": "ne-22",
+        "category": "qa",
+        "source": "गाडीबाट सामान्यतया पाँचदेखि छ घण्टा लाग्छ।",
+        "reference": "It usually takes five to six hours by bus.",
+        "prediction": "It usually takes five to six hours by car.",
+        "chrf": 87.75,
+        "elapsed_seconds": 0.492,
+        "error": null
+      },
+      {
+        "id": "ne-23",
+        "category": "qa",
+        "source": "तपाईँले यो किताब कहाँबाट किन्नुभयो?",
+        "reference": "Where did you buy this book?",
+        "prediction": "Where did you buy this book from?",
+        "chrf": 92.2,
+        "elapsed_seconds": 0.441,
+        "error": null
+      },
+      {
+        "id": "ne-24",
+        "category": "qa",
+        "source": "मैले यो किताब पाटनको एउटा सानो पसलबाट किनेँ।",
+        "reference": "I bought this book from a small shop in Patan.",
+        "prediction": "I bought this book from a small shop in Patan.",
+        "chrf": 100.0,
+        "elapsed_seconds": 0.57,
+        "error": null
+      },
+      {
+        "id": "ne-25",
+        "category": "qa",
+        "source": "आजको बैठक कहिले सुरु हुन्छ?",
+        "reference": "When does today's meeting start?",
+        "prediction": "When does today's meeting begin?",
+        "chrf": 76.96,
+        "elapsed_seconds": 0.395,
+        "error": null
+      },
+      {
+        "id": "ne-26",
+        "category": "qa",
+        "source": "बैठक बिहान १०:३० बजे सुरु हुनेछ।",
+        "reference": "The meeting will start at 10:30 AM.",
+        "prediction": "The meeting will start at 10:30 in the morning.",
+        "chrf": 82.94,
+        "elapsed_seconds": 0.596,
+        "error": null
+      },
+      {
+        "id": "ne-27",
+        "category": "education_tech",
+        "source": "इन्टरनेटको प्रयोगले जानकारी खोज्न धेरै सजिलो बनाएको छ।",
+        "reference": "Using the internet has made finding information much easier.",
+        "prediction": "The use of the Internet has made it much easier to find information.",
+        "chrf": 63.47,
+        "elapsed_seconds": 0.738,
+        "error": null
+      },
+      {
+        "id": "ne-28",
+        "category": "education_tech",
+        "source": "यो एप्लिकेसनले अंग्रेजी र नेपाली दुवै भाषा समर्थन गर्दछ।",
+        "reference": "This application supports both English and Nepali languages.",
+        "prediction": "This application supports both English and Nepali language.",
+        "chrf": 96.73,
+        "elapsed_seconds": 0.514,
+        "error": null
+      },
+      {
+        "id": "ne-29",
+        "category": "education_tech",
+        "source": "विद्यार्थीहरूले विज्ञान परियोजनामा उत्कृष्ट प्रस्तुति दिए।",
+        "reference": "The students gave an excellent presentation on their science project.",
+        "prediction": "The students gave an excellent presentation on the science project.",
+        "chrf": 92.72,
+        "elapsed_seconds": 0.587,
+        "error": null
+      },
+      {
+        "id": "ne-30",
+        "category": "education_tech",
+        "source": "मोबाइलको ब्याट्री २० प्रतिशत मात्र बाँकी छ।",
+        "reference": "Only 20 percent of the phone battery is left.",
+        "prediction": "The battery of the mobile is only 20 percent left.",
+        "chrf": 58.52,
+        "elapsed_seconds": 0.622,
+        "error": null
+      },
+      {
+        "id": "ne-31",
+        "category": "education_tech",
+        "source": "कम्प्युटरमा भाइरसबाट बच्न एन्टिभाइरस प्रयोग गर्नुहोस्।",
+        "reference": "Use antivirus software to protect your computer from viruses.",
+        "prediction": "Use an antivirus to avoid viruses on the computer.",
+        "chrf": 41.52,
+        "elapsed_seconds": 0.667,
+        "error": null
+      },
+      {
+        "id": "ne-32",
+        "category": "education_tech",
+        "source": "हाम्रो विद्यालयमा भोलिदेखि वार्षिक परीक्षा सुरु हुँदैछ।",
+        "reference": "Annual exams are starting tomorrow at our school.",
+        "prediction": "The annual exams are starting in our school from tomorrow.",
+        "chrf": 74.95,
+        "elapsed_seconds": 0.566,
+        "error": null
+      },
+      {
+        "id": "ne-33",
+        "category": "education_tech",
+        "source": "कृपया आफ्नो पासवर्ड अरू कसैसँग साझा नगर्नुहोस्।",
+        "reference": "Please do not share your password with anyone else.",
+        "prediction": "Please do not share your password with anyone else.",
+        "chrf": 100.0,
+        "elapsed_seconds": 0.599,
+        "error": null
+      },
+      {
+        "id": "ne-34",
+        "category": "education_tech",
+        "source": "डिजिटल शिक्षाले दुर्गम क्षेत्रका बालबालिकालाई पनि जोडेको छ।",
+        "reference": "Digital education has connected children in remote areas as well.",
+        "prediction": "Digital education has also connected children in remote areas.",
+        "chrf": 84.56,
+        "elapsed_seconds": 0.544,
+        "error": null
+      },
+      {
+        "id": "ne-35",
+        "category": "business",
+        "source": "कृपया प्रतिवेदन भोलिसम्म इमेलमार्फत पठाइदिनुहोस्।",
+        "reference": "Please send the report by email by tomorrow.",
+        "prediction": "Please send the report by email by tomorrow.",
+        "chrf": 100.0,
+        "elapsed_seconds": 0.45,
+        "error": null
+      },
+      {
+        "id": "ne-36",
+        "category": "business",
+        "source": "हाम्रो कम्पनीले नयाँ ग्राहक सेवा सुरु गरेको छ।",
+        "reference": "Our company has launched a new customer service.",
+        "prediction": "Our company has launched a new customer service.",
+        "chrf": 100.0,
+        "elapsed_seconds": 0.411,
+        "error": null
+      },
+      {
+        "id": "ne-37",
+        "category": "business",
+        "source": "अर्को महिना बिक्री १५ प्रतिशतले बढ्ने अनुमान गरिएको छ।",
+        "reference": "Sales are projected to increase by 15 percent next month.",
+        "prediction": "Sales are expected to grow 15% next month.",
+        "chrf": 43.71,
+        "elapsed_seconds": 0.503,
+        "error": null
+      },
+      {
+        "id": "ne-38",
+        "category": "business",
+        "source": "सम्झौतापत्रमा हस्ताक्षर गर्नुअघि सबै सर्तहरू पढ्नुहोस्।",
+        "reference": "Read all terms before signing the contract.",
+        "prediction": "Read all the terms and conditions before signing the contract.",
+        "chrf": 82.28,
+        "elapsed_seconds": 0.528,
+        "error": null
+      },
+      {
+        "id": "ne-39",
+        "category": "business",
+        "source": "तपाईँको सुझावको लागि धन्यवाद, हामी यसमा विचार गर्नेछौँ।",
+        "reference": "Thank you for your suggestion, we will consider it.",
+        "prediction": "Thank you for your suggestion, we will consider it.",
+        "chrf": 100.0,
+        "elapsed_seconds": 0.607,
+        "error": null
+      },
+      {
+        "id": "ne-40",
+        "category": "business",
+        "source": "आजको कार्यसूची सबै सदस्यहरूलाई पठाइसकिएको छ।",
+        "reference": "Today's agenda has already been sent to all members.",
+        "prediction": "Today's agenda has already been sent to all members.",
+        "chrf": 100.0,
+        "elapsed_seconds": 0.615,
+        "error": null
+      },
+      {
+        "id": "ne-41",
+        "category": "paragraph",
+        "source": "पोखरा नेपालको एक लोकप्रिय पर्यटकीय शहर हो। यहाँको फेवा ताल र माछापुच्छ्रे हिमालको दृश्यले जो कोहीलाई आकर्षित गर्छ। बिहान सूर्योदय हेर्न सराङ्कोट जाने चलन धेरै छ।",
+        "reference": "Pokhara is a popular tourist city in Nepal. The view of Phewa Lake and Mount Machhapuchhre attracts everyone. It is very common to visit Sarangkot in the morning to watch the sunrise.",
+        "prediction": "Pokhara is a popular tourist town in Nepal. The view of the Phewa Lake and the rolling hills here attracts one. It is customary to go to Sarankot to watch the sunrise in the morning.",
+        "chrf": 61.59,
+        "elapsed_seconds": 2.168,
+        "error": null
+      },
+      {
+        "id": "ne-42",
+        "category": "paragraph",
+        "source": "दैनिक व्यायाम र सन्तुलित आहारले मानिसलाई स्वस्थ राख्छ। बिहान कम्तीमा तीस मिनेट हिँड्नाले मन र शरीर दुवै फूर्तिलो हुन्छ। त्यसैले व्यस्त जीवनमा पनि स्वास्थ्यका लागि समय छुट्याउनु आवश्यक छ।",
+        "reference": "Daily exercise and a balanced diet keep a person healthy. Walking at least thirty minutes in the morning refreshes both mind and body. Therefore, it is important to make time for health even in a busy life.",
+        "prediction": "Daily exercise and a balanced diet keep people healthy. Walking for at least thirty minutes in the morning relaxes both the mind and body. Therefore, it is necessary to set aside time for health even in a busy life.",
+        "chrf": 79.05,
+        "elapsed_seconds": 2.285,
+        "error": null
+      },
+      {
+        "id": "ne-43",
+        "category": "paragraph",
+        "source": "प्रविधिको विकाससँगै आजकल धेरै काम अनलाइनबाटै गर्न सकिन्छ। घरमै बसेर बैंकको कारोबार, किनमेल र पढाइ गर्न सम्भव भएको छ। तर, अनलाइन सुरक्षाबारे सचेत हुनु उत्तिकै जरुरी छ।",
+        "reference": "With the advancement of technology, many tasks can now be done online. Banking, shopping, and studying from home have become possible. However, staying aware of online safety is equally important.",
+        "prediction": "With the development of technology, many things can be done online these days. It has become possible to do bank transactions, shopping, and reading at home. However, it is equally important to be aware of online safety.",
+        "chrf": 63.77,
+        "elapsed_seconds": 1.843,
+        "error": null
+      },
+      {
+        "id": "ne-44",
+        "category": "paragraph",
+        "source": "नेपाली समाजमा अतिथि सत्कारको विशेष महत्व छ। पाहुनालाई सम्मानपूर्वक स्वागत गर्ने र मिठो भोजन खुवाउने परम्परा पुस्तौँदेखि चलिआएको छ। यसले सामाजिक सम्बन्धलाई अझ बलियो बनाउँछ।",
+        "reference": "Hospitality holds special importance in Nepali society. The tradition of warmly welcoming guests and serving them delicious food has been passed down for generations. This strengthens social bonds even further.",
+        "prediction": "Hospitality is of particular importance in Nepali society. The tradition of welcoming guests with respect and serving sweet food goes back generations. It further strengthens social ties.",
+        "chrf": 60.05,
+        "elapsed_seconds": 1.377,
+        "error": null
+      },
+      {
+        "id": "ne-45",
+        "category": "idioms_expressions",
+        "source": "जस्तालाई तस्तै ढिँडोलाई निस्तै।",
+        "reference": "Tit for tat.",
+        "prediction": "Just like that, do not cut the trunk.",
+        "chrf": 10.81,
+        "elapsed_seconds": 0.497,
+        "error": null
+      },
+      {
+        "id": "ne-46",
+        "category": "idioms_expressions",
+        "source": "उसले सबलाई आँखा छलेर काम गर्‍यो।",
+        "reference": "He did the work by deceiving everyone.",
+        "prediction": "He worked by winking at everyone.",
+        "chrf": 39.43,
+        "elapsed_seconds": 0.437,
+        "error": null
+      },
+      {
+        "id": "ne-47",
+        "category": "idioms_expressions",
+        "source": "दिनभरि खोज्दा पनि हात लाग्यो शून्य।",
+        "reference": "Even after searching all day, I ended up with nothing.",
+        "prediction": "Even after searching all day, the hand was found to be zero.",
+        "chrf": 57.73,
+        "elapsed_seconds": 0.681,
+        "error": null
+      },
+      {
+        "id": "ne-48",
+        "category": "idioms_expressions",
+        "source": "एक तीरले दुई शिकार गर्नु राम्रो विचार हो।",
+        "reference": "Killing two birds with one stone is a good idea.",
+        "prediction": "It's a good idea to do two hunts with one arrow.",
+        "chrf": 41.09,
+        "elapsed_seconds": 0.643,
+        "error": null
+      },
+      {
+        "id": "ne-49",
+        "category": "idioms_expressions",
+        "source": "बोल्नेको पीठो बिक्छ, नबोल्नेको चामल पनि बिक्दैन।",
+        "reference": "The one who speaks up sells flour, while the silent one cannot even sell rice.",
+        "prediction": "The bread of the speaker is sold, and the rice of the one who does not speak is not sold.",
+        "chrf": 27.05,
+        "elapsed_seconds": 0.84,
+        "error": null
+      },
+      {
+        "id": "ne-50",
+        "category": "idioms_expressions",
+        "source": "धैर्य गरे मीठो फल पाइन्छ।",
+        "reference": "Patience yields sweet rewards.",
+        "prediction": "Patience yields sweet fruits.",
+        "chrf": 70.25,
+        "elapsed_seconds": 0.384,
+        "error": null
+      }
+    ]
+  }
+}
